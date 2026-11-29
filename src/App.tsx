@@ -5,6 +5,7 @@ import type { PanelId, ViewMode } from './types'
 import { getState, useStore } from './store/store'
 import { refreshSeries, setMode, setPanel } from './store/actions'
 import { Icon } from './components/Icon'
+import { Rail } from './components/Rail'
 import { SceneCanvas, type EditState } from './components/SceneCanvas'
 import { useSound, useTimerTick, useToasts, useWakeLock } from './hooks'
 import { TodayPanel } from './features/today/TodayPanel'
@@ -130,7 +131,7 @@ export function App() {
       )}
       {!edit && mode === 'all' && (
         <div className={`app ${bed ? 'bedtime' : ''}`}>
-          <nav className="rail" aria-label="メニュー">
+          <Rail active={panel}>
             {PANELS.map((p) => (
               <button key={p.id} className={panel === p.id ? 'on' : ''} onClick={() => open(p.id)}>
                 <Icon name={p.icon} size={18} />
@@ -150,7 +151,7 @@ export function App() {
               <Icon name="star" size={18} />
               <span>景色</span>
             </button>
-          </nav>
+          </Rail>
           <div className="stage">
             <div className="stage-top">{panel !== 'timer' && <MiniTimer onOpen={() => setPanel('timer')} />}</div>
             <div className="sky-info">

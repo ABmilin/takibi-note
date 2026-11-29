@@ -92,6 +92,8 @@ export interface SceneCallbacks {
   onPick?: () => void
   /** 魚がかかった。結果の名前を返す */
   onFish?: () => string
+  /** 景色が見えている横の範囲（左のメニューと右のパネルにかくれていないところ）。px */
+  visibleArea?: () => { left: number; right: number }
 }
 
 interface Bubble {
@@ -972,34 +974,73 @@ export class Scene {
     if (this.cb.pickLine && this.editMode === 'none') this.sayFire(this.cb.pickLine('idle'))
   }
 
+  /** 吹き出しを置ける横の範囲。メニューやパネルの下にかくれないようにする */
+  private bubbleArea() {
+    const W = this.L.W
+    const a = this.cb.visibleArea?.()
+    if (!a || a.right - a.left < 120) return { left: 6, right: W - 6 }
+    return { left: Math.max(6, a.left + 6), right: Math.min(W - 6, a.right - 6) }
+  }
+
+  /** 長いセリフを、決めた幅に収まるように折り返す（最大3行。あふれたら「…」） */
+  private wrapText(text: string, maxW: number) {
+    const c = this.ctx
+    const noStart = '、。，．）」』！？!?…ー〜'
+    const lines: string[] = []
+    let line = ''
+    for (const ch of text) {
+      if (line && c.measureText(line + ch).width > maxW && !noStart.includes(ch)) {
+        lines.push(line)
+        line = ch
+      } else line += ch
+    }
+    if (line) lines.push(line)
+    if (lines.length > 3) {
+      let last = lines[2]
+      while (last.length > 1 && c.measureText(last + '…').width > maxW) last = last.slice(0, -1)
+      return [lines[0], lines[1], last + '…']
+    }
+    return lines
+  }
+
   private drawBubbles() {
     const c = this.ctx
-    const { W, s } = this.L
+    const { s } = this.L
     c.font = `${11 * s}px "Hiragino Sans", system-ui, sans-serif`
     c.textAlign = 'center'
     c.textBaseline = 'middle'
     this.bubbles = this.bubbles.filter((b) => this.t - b.start < b.dur)
+    if (!this.bubbles.length) return
+    const area = this.bubbleArea()
+    const padX = 9 * s
+    const lineH = 15 * s
     for (const b of this.bubbles) {
       const k = (this.t - b.start) / b.dur
       const a = Math.min(1, k * 8, (1 - k) * 5)
-      const w = c.measureText(b.text).width + 18 * s
-      const h = 22 * s
-      const x = clamp(b.x, w / 2 + 6, W - w / 2 - 6)
-      const y = b.y - (1 - Math.min(1, k * 6)) * 4 * s
+      const lines = this.wrapText(b.text, area.right - area.left - padX * 2)
+      const w = Math.max(...lines.map((l) => c.measureText(l).width)) + padX * 2
+      const h = lines.length === 1 ? 22 * s : lines.length * lineH + 8 * s
+      const x = clamp(b.x, area.left + w / 2, area.right - w / 2)
+      // 吹き出しの下の端の位置はそのままで、行が増えたぶん上にのばす
+      const bottom = b.y + 11 * s - (1 - Math.min(1, k * 6)) * 4 * s
+      const top = Math.max(6, bottom - h)
       c.globalAlpha = a
       c.fillStyle = 'rgba(14,16,28,0.72)'
       c.beginPath()
-      c.roundRect(x - w / 2, y - h / 2, w, h, 11 * s)
+      c.roundRect(x - w / 2, top, w, h, Math.min(11 * s, h / 2))
       c.fill()
       if (b.fire) {
+        // しっぽは焚き火のほうへ向ける（吹き出しの中に収まる範囲で）
+        const tx = clamp(b.x, x - w / 2 + 10 * s, x + w / 2 - 10 * s)
         c.beginPath()
-        c.moveTo(x - 4 * s, y + h / 2)
-        c.lineTo(x, y + h / 2 + 5 * s)
-        c.lineTo(x + 4 * s, y + h / 2)
+        c.moveTo(tx - 4 * s, top + h)
+        c.lineTo(tx, top + h + 5 * s)
+        c.lineTo(tx + 4 * s, top + h)
         c.fill()
       }
       c.fillStyle = b.fire ? '#f3d9b0' : '#e6e2d8'
-      c.fillText(b.text, x, y + 0.5 * s)
+      const firstY = top + h / 2 - ((lines.length - 1) * lineH) / 2
+      lines.forEach((l, i) => c.fillText(l, x, firstY + i * lineH + 0.5 * s))
       c.globalAlpha = 1
     }
   }

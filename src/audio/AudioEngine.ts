@@ -26,6 +26,9 @@ const rand = (a: number, b: number) => a + Math.random() * (b - a)
 class AudioEngine {
   private ctx: AudioContext | null = null
   private master!: GainNode
+  /** いちばん最後の音量。止める前・再開した後に、ここをゆっくり上げ下げして「プツッ」という音を防ぐ */
+  private out!: GainNode
+  private suspendTimer = 0
   private ambient!: GainNode
   private fx!: GainNode
   private reverb!: ConvolverNode
@@ -50,7 +53,7 @@ class AudioEngine {
       this.ctx = new AC()
       this.build()
     }
-    if (this.ctx.state === 'suspended') void this.ctx.resume()
+    this.resume()
     if (this.settings) this.apply(this.settings)
   }
 
@@ -59,11 +62,39 @@ class AudioEngine {
     return this.ctx?.state === 'running'
   }
 
+  /**
+   * 音を止める（アプリを閉じたとき・別のアプリに移ったとき）。
+   * いきなり止めると波形が途中で切れて「プツッ」と鳴るので、0.12秒かけて小さくしてから止める。
+   */
   suspend() {
-    void this.ctx?.suspend()
+    const ctx = this.ctx
+    if (!ctx || ctx.state !== 'running') return
+    const now = ctx.currentTime
+    const g = this.out.gain
+    g.cancelScheduledValues(now)
+    g.setValueAtTime(g.value, now)
+    g.linearRampToValueAtTime(0, now + 0.12)
+    window.clearTimeout(this.suspendTimer)
+    this.suspendTimer = window.setTimeout(() => {
+      // 小さくしている間に画面へ戻ってきたときは止めない
+      if (document.hidden) void ctx.suspend()
+    }, 160)
   }
+
+  /** 音を再開する。0 から 0.3 秒かけて元の大きさに戻す */
   resume() {
-    if (this.ctx && this.ctx.state === 'suspended') void this.ctx.resume()
+    const ctx = this.ctx
+    if (!ctx) return
+    window.clearTimeout(this.suspendTimer)
+    const fadeIn = () => {
+      const now = ctx.currentTime
+      const g = this.out.gain
+      g.cancelScheduledValues(now)
+      g.setValueAtTime(g.value, now)
+      g.linearRampToValueAtTime(1, now + 0.3)
+    }
+    if (ctx.state === 'suspended') void ctx.resume().then(fadeIn, () => {})
+    else fadeIn()
   }
 
   private build() {
@@ -72,7 +103,9 @@ class AudioEngine {
     const comp = ctx.createDynamicsCompressor()
     comp.threshold.value = -14
     comp.ratio.value = 3
-    comp.connect(ctx.destination)
+    this.out = ctx.createGain()
+    this.out.gain.value = 0
+    comp.connect(this.out).connect(ctx.destination)
     this.master = ctx.createGain()
     this.master.connect(comp)
     this.ambient = ctx.createGain()

@@ -66,21 +66,34 @@ canvas.scene { position: fixed; inset: 0; z-index: 0; touch-action: none; }
 }
 
 /* ---------- 左の縦メニュー ---------- */
+.rail-wrap {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
 .rail {
   width: var(--rail);
-  flex: none;
+  flex: 1;
+  min-height: 0;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 2px;
   padding: 6px 0;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
   overflow-y: auto;
   scrollbar-width: none;
 }
+.rail::-webkit-scrollbar { display: none; }
 .rail button {
+  scroll-margin: 22px 0;
   width: 50px;
   min-height: 38px;
   flex: none;
@@ -348,13 +361,37 @@ button:focus-visible { outline: 2px solid rgba(232, 149, 90, 0.6); outline-offse
 .tools { display: flex; gap: 4px; padding: 3px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; }
 .tools button { display: inline-flex; align-items: center; gap: 4px; border: 0; background: transparent; color: var(--text-sub); padding: 4px 9px; border-radius: 999px; font-size: 0.78em; white-space: nowrap; }
 .tools button:active { background: rgba(236, 230, 218, 0.1); }
-/* 画面の高さに合わせて、左のメニューの1つぶんの高さを決める（12個が必ず収まるように） */
+/* 左のメニューに続きがあるとき：端を少しぼかして「⌃」「⌄」を出す（押すところではなく目印） */
+.rail-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 16px;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  line-height: 1;
+  color: var(--text-sub);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.rail-hint.up { top: 1px; }
+.rail-hint.down { bottom: 3px; }
+.rail-wrap.more-up .rail-hint.up,
+.rail-wrap.more-down .rail-hint.down { opacity: 0.9; }
+.rail-wrap.more-up .rail { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 26px); mask-image: linear-gradient(to bottom, transparent 0, #000 26px); }
+.rail-wrap.more-down .rail { -webkit-mask-image: linear-gradient(to top, transparent 0, #000 26px); mask-image: linear-gradient(to top, transparent 0, #000 26px); }
+.rail-wrap.more-up.more-down .rail {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 26px, #000 calc(100% - 26px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 26px, #000 calc(100% - 26px), transparent 100%);
+}
+/* 画面が低いとき（横向きのiPhoneなど）：ボタンは押しやすい高さ（44px）にして、入りきらないぶんはスクロール */
 @media (max-height: 480px) {
-  .rail { padding: 3px 0; gap: 0; }
-  .rail button { min-height: 0; height: clamp(25px, calc((100dvh - 34px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 12.4), 34px); padding: 1px 0 0; }
-  .rail button span { font-size: 8.5px; margin-top: 0; }
-  .rail .sep { margin: 1px 0; }
-  .rail svg { width: 16px; height: 16px; }
+  .rail { padding: 4px 0; gap: 2px; }
+  .rail button { min-height: 44px; height: 44px; width: 52px; padding: 2px 0 0; }
+  .rail button span { font-size: 9px; margin-top: 1px; }
+  .rail .sep { margin: 3px 0; }
 }
 /* 小さい画面（iPhone SE など）：パネルを少し広く */
 @media (max-width: 760px) {

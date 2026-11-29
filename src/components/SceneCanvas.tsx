@@ -125,6 +125,21 @@ export type EditState = { kind: 'items' } | { kind: 'constellation'; id?: string
 
 let sceneRef: Scene | null = null
 
+/**
+ * 景色が見えている横の範囲を調べる（左のメニューの右はし 〜 右のパネルの左はし）。
+ * 毎回調べると重いので、0.5秒ごとに測り直す。
+ */
+let areaCache: { at: number; v: { left: number; right: number } } | null = null
+function visibleArea() {
+  const now = performance.now()
+  if (areaCache && now - areaCache.at < 500) return areaCache.v
+  const rail = document.querySelector('.rail-wrap')?.getBoundingClientRect()
+  const side = document.querySelector('.side')?.getBoundingClientRect()
+  const v = { left: rail ? rail.right : 0, right: side ? side.left : window.innerWidth }
+  areaCache = { at: now, v }
+  return v
+}
+
 export function SceneCanvas({ edit, onEditDone, onWish }: { edit: EditState; onEditDone: () => void; onWish: () => void }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const wishRef = useRef(onWish)
@@ -144,6 +159,7 @@ export function SceneCanvas({ edit, onEditDone, onWish }: { edit: EditState; onE
       onDrop: (key, x, y) => dropFind(key, x, y),
       onPick: () => pickDrop(),
       onFish: () => catchFish(),
+      visibleArea: visibleArea,
     })
     // 誕生日は、開いたときに特別な流れ星とお祝いのひとこと
     const first = inputFrom(getState())

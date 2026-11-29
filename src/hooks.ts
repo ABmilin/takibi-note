@@ -27,11 +27,15 @@ export function useTimerTick() {
         audio.resume()
       }
     }
+    // タブを閉じるときにも、音を小さくしてから止める
+    const onHide = () => audio.suspend()
     document.addEventListener('visibilitychange', onVis)
+    window.addEventListener('pagehide', onHide)
     return () => {
       window.clearInterval(iv)
       window.clearInterval(dayIv)
       document.removeEventListener('visibilitychange', onVis)
+      window.removeEventListener('pagehide', onHide)
     }
   }, [])
 }
