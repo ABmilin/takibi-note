@@ -1,0 +1,65 @@
+// アイコン（シンプルな線のアイコン。絵文字は使わない）
+import type { EnergyLevel } from '../types'
+
+const PATHS: Record<string, string> = {
+  today: 'M12 3c3 4 5 6.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.3 1.5 1 2.5 2 3 0-3 .5-5.5 1-8.5z',
+  todo: 'M4 5h16v14H4zM8 12l3 3 5-6',
+  calendar: 'M4 6h16v14H4zM4 10h16M9 3v5M15 3v5',
+  memo: 'M5 4h10l4 4v12H5zM14 4v5h5M8 13h8M8 17h5',
+  goal: 'M6 21V4M6 4h11l-2.5 4L17 12H6',
+  camp: 'M3 20L12 4l9 16zM12 4v16M9 20l3-6 3 6',
+  review: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
+  settings: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1',
+  search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5',
+  plus: 'M12 5v14M5 12h14',
+  play: 'M8 5l11 7-11 7z',
+  pause: 'M8 5v14M16 5v14',
+  stop: 'M6 6h12v12H6z',
+  skip: 'M6 5l9 7-9 7zM18 5v14',
+  left: 'M15 5l-7 7 7 7',
+  right: 'M9 5l7 7-7 7',
+  close: 'M6 6l12 12M18 6L6 18',
+  trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
+  edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',
+  home: 'M3 11l9-7 9 7M5 9.5V20h14V9.5',
+  library: 'M4 19V5h5v14M9 19V7h5v12M15 19l2-14 4 .6-2 14z',
+  moon: 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z',
+  check: 'M5 12l5 5 9-10',
+  sound: 'M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11',
+  mute: 'M4 9h4l5-4v14l-5-4H4zM17 9l5 6M22 9l-5 6',
+  walk: 'M13 4a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM11 21l2-6 3 3v3M13 15l-1-5 4 2 2 3M12 10l-4 2-1 4',
+  book: 'M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v14',
+  star: 'M12 3l2.6 5.8 6.4.7-4.8 4.3 1.4 6.2L12 17l-5.6 3 1.4-6.2L3 9.5l6.4-.7z',
+  move: 'M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3',
+  download: 'M12 4v11M7 10l5 5 5-5M5 20h14',
+  upload: 'M12 20V9M7 14l5-5 5 5M5 4h14',
+  timer: 'M12 8v5l3 2M12 4a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9 2h6',
+  expand: 'M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7',
+  shrink: 'M20 10h-6V4M4 14h6v6M14 10l7-7M10 14l-7 7',
+  flag: 'M6 21V4M6 4h11l-2.5 4L17 12H6',
+  wish: 'M12 3l2 5 5 .5-4 3.5 1.2 5L12 14.5 7.8 17l1.2-5-4-3.5 5-.5z',
+}
+
+export function Icon({ name, size = 20, stroke = 1.7 }: { name: keyof typeof PATHS | string; size?: number; stroke?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={PATHS[name] ?? ''} />
+    </svg>
+  )
+}
+
+/** 元気度のアイコン：炎の大きさで表す（1=小さな火種, 2=ふつうの炎, 3=大きな炎） */
+export function EnergyIcon({ level, size = 22 }: { level: EnergyLevel; size?: number }) {
+  const scale = level === 1 ? 0.55 : level === 2 ? 0.78 : 1
+  const color = level === 1 ? '#b98a6a' : level === 2 ? '#e8955a' : '#f0b860'
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <g transform={`translate(12 21) scale(${scale}) translate(-12 -21)`}>
+        <path d="M12 3c3.5 4.5 6 7.5 6 11.5a6 6 0 0 1-12 0c0-2.4 1.2-4.2 2.4-5.4.4 1.8 1.2 3 2.4 3.6 0-3.6.6-6.6 1.2-9.7z" fill={color} />
+        <path d="M12 12c1.5 2 2.5 3.3 2.5 5a2.5 2.5 0 0 1-5 0c0-1.7 1-3 2.5-5z" fill="#fff1d0" opacity="0.7" />
+      </g>
+    </svg>
+  )
+}
+
+export const ENERGY_LABEL: Record<EnergyLevel, string> = { 1: '低い', 2: 'ふつう', 3: '高い' }

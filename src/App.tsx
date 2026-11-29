@@ -1,0 +1,184 @@
+// 画面全体の組み立て
+// 左のメニューで画面を切り替える。各画面の「広げる」で大きく表示、「景色を見る」でパネルを全部隠す。
+import { useEffect, useState } from 'react'
+import type { PanelId, ViewMode } from './types'
+import { getState, useStore } from './store/store'
+import { refreshSeries, setMode, setPanel } from './store/actions'
+import { Icon } from './components/Icon'
+import { SceneCanvas, type EditState } from './components/SceneCanvas'
+import { useSound, useTimerTick, useToasts, useWakeLock } from './hooks'
+import { TodayPanel } from './features/today/TodayPanel'
+import { TodoPanel } from './features/todo/TodoPanel'
+import { CalendarPanel } from './features/calendar/CalendarPanel'
+import { MemoPanel } from './features/memo/MemoPanel'
+import { GoalPanel } from './features/goal/GoalPanel'
+import { CampPanel } from './features/camp/CampPanel'
+import { ReviewPanel } from './features/review/ReviewPanel'
+import { SettingsPanel } from './features/settings/SettingsPanel'
+import { MiniTimer, TimerPanel } from './features/timer/Timer'
+import { BackupReminder, BedtimeDialog, Onboarding, OverdueDialog } from './features/dialogs/Dialogs'
+import { SearchModal } from './features/dialogs/SearchModal'
+import { WishDialog } from './features/camp/WishDialog'
+import { todayKey } from './lib/date'
+import { meteorShowerToday, moonPhaseName } from './lib/sky'
+
+const PANELS: { id: PanelId; label: string; icon: string }[] = [
+  { id: 'today', label: '今日', icon: 'today' },
+  { id: 'timer', label: 'タイマー', icon: 'timer' },
+  { id: 'todo', label: 'ToDo', icon: 'todo' },
+  { id: 'calendar', label: 'カレンダー', icon: 'calendar' },
+  { id: 'memo', label: 'メモ', icon: 'memo' },
+  { id: 'goal', label: 'ゴール', icon: 'goal' },
+  { id: 'camp', label: 'キャンプ', icon: 'camp' },
+  { id: 'review', label: '振り返り', icon: 'review' },
+  { id: 'settings', label: '設定', icon: 'settings' },
+]
+
+/** 開いたときの表示 */
+function initial(): { mode: ViewMode; panel: PanelId } {
+  const s = getState()
+  const sm = s.settings.startMode
+  if (sm === 'last') return { mode: s.ui.lastMode, panel: s.ui.lastPanel }
+  if (sm === 'scene') return { mode: 'scene', panel: s.ui.lastPanel }
+  return { mode: 'all', panel: sm }
+}
+
+function isBedtime(hour: number) {
+  if (hour < 0) return false
+  const h = new Date().getHours()
+  return hour === 0 ? h < 4 : h >= hour || h < 4
+}
+
+export function App() {
+  const ui = useStore((s) => s.ui)
+  const settings = useStore((s) => s.settings)
+  const [mode, setModeState] = useState<ViewMode>(() => initial().mode)
+  const [edit, setEdit] = useState<EditState>(null)
+  const [search, setSearch] = useState(false)
+  const [wish, setWish] = useState(false)
+  const [overdue, setOverdue] = useState(() => getState().tasks.some((t) => !t.done && t.date < todayKey()))
+  const [bedtime, setBedtime] = useState(() => isBedtime(getState().settings.bedtimeHour) && getState().ui.lastBedtimeDate !== todayKey())
+  const [backupNote, setBackupNote] = useState(() => {
+    const s = getState()
+    const week = 7 * 86400000
+    const hasData = s.tasks.length + s.memos.length + s.events.length > 0
+    const last = s.ui.lastBackupAt ? Date.parse(s.ui.lastBackupAt) : 0
+    const dismissed = s.ui.backupReminderDismissedAt ? Date.parse(s.ui.backupReminderDismissedAt) : 0
+    return hasData && Date.now() - last > week && Date.now() - dismissed > week
+  })
+  const toasts = useToasts()
+
+  useTimerTick()
+  useWakeLock(settings.keepAwake)
+  useSound()
+
+  useEffect(() => {
+    refreshSeries()
+    const p = initial().panel
+    if (p !== getState().ui.lastPanel) setPanel(p)
+  }, [])
+
+  useEffect(() => {
+    document.documentElement.className = `fs-${settings.fontSize}`
+  }, [settings.fontSize])
+
+  const changeMode = (m: ViewMode) => {
+    setModeState(m)
+    setMode(m)
+  }
+  const open = (p: PanelId) => {
+    setPanel(p)
+    if (mode === 'scene') changeMode('all')
+  }
+
+  const panel = ui.lastPanel
+  const renderPanel = () => {
+    switch (panel) {
+      case 'today':
+        return <TodayPanel onOpenTimer={() => setPanel('timer')} />
+      case 'timer':
+        return <TimerPanel />
+      case 'todo':
+        return <TodoPanel />
+      case 'calendar':
+        return <CalendarPanel />
+      case 'memo':
+        return <MemoPanel />
+      case 'goal':
+        return <GoalPanel />
+      case 'camp':
+        return <CampPanel onPlaceItems={() => setEdit({ kind: 'items' })} onConstellation={(id) => setEdit({ kind: 'constellation', id })} />
+      case 'review':
+        return <ReviewPanel />
+      case 'settings':
+        return <SettingsPanel />
+    }
+  }
+
+  const now = new Date()
+  const shower = meteorShowerToday(now)
+  const bed = isBedtime(settings.bedtimeHour)
+
+  return (
+    <>
+      <SceneCanvas edit={edit} onEditDone={() => setEdit(null)} onWish={() => setWish(true)} />
+      {!edit && mode === 'scene' && (
+        <button className="back-btn" onClick={() => changeMode('all')}>
+          <Icon name="left" size={16} />
+          もどる
+        </button>
+      )}
+      {!edit && mode === 'all' && (
+        <div className={`app ${bed ? 'bedtime' : ''}`}>
+          <nav className="rail" aria-label="メニュー">
+            {PANELS.map((p) => (
+              <button key={p.id} className={panel === p.id ? 'on' : ''} onClick={() => open(p.id)}>
+                <Icon name={p.icon} size={18} />
+                <span>{p.label}</span>
+              </button>
+            ))}
+            <div className="sep" />
+            <button onClick={() => setSearch(true)}>
+              <Icon name="search" size={18} />
+              <span>さがす</span>
+            </button>
+            <button onClick={() => setBedtime(true)}>
+              <Icon name="moon" size={18} />
+              <span>寝る前</span>
+            </button>
+            <button onClick={() => changeMode('scene')}>
+              <Icon name="star" size={18} />
+              <span>景色</span>
+            </button>
+          </nav>
+          <div className="stage">
+            <div className="stage-top">{panel !== 'timer' && <MiniTimer onOpen={() => setPanel('timer')} />}</div>
+            <div className="sky-info">
+              {moonPhaseName(now)}
+              {shower ? ` ・ ${shower.name}` : ''}
+            </div>
+          </div>
+          <div className={`side ${ui.expanded && panel === 'calendar' ? 'wide' : ''}`}>{renderPanel()}</div>
+        </div>
+      )}
+      {search && <SearchModal onClose={() => setSearch(false)} />}
+      {wish && <WishDialog onClose={() => setWish(false)} />}
+      {!ui.onboarded && <Onboarding />}
+      {ui.onboarded && overdue && <OverdueDialog onClose={() => setOverdue(false)} />}
+      {ui.onboarded && !overdue && bedtime && <BedtimeDialog onClose={() => setBedtime(false)} />}
+      {ui.onboarded && !overdue && !bedtime && backupNote && <BackupReminder onClose={() => setBackupNote(false)} />}
+      <div className="toasts">
+        {toasts.map((t) => (
+          <div key={t.id} className="toast">
+            {t.text}
+          </div>
+        ))}
+      </div>
+      <div className="rotate-hint">
+        <Icon name="camp" size={40} />
+        <div>iPhoneを横にしてね</div>
+        <div className="small muted">横向きにして、立てかけて使うアプリです</div>
+      </div>
+    </>
+  )
+}

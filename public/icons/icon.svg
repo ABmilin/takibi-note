@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#070b18"/>
+      <stop offset="1" stop-color="#16203a"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.72" r="0.42">
+      <stop offset="0" stop-color="#ffb35c" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffb35c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="flame" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#e8562a"/>
+      <stop offset="0.6" stop-color="#ffa23d"/>
+      <stop offset="1" stop-color="#ffe3a1"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#sky)"/>
+  <circle cx="120" cy="110" r="3" fill="#dfe6ff"/>
+  <circle cx="390" cy="90" r="2.5" fill="#dfe6ff"/>
+  <circle cx="300" cy="150" r="2" fill="#dfe6ff"/>
+  <circle cx="200" cy="70" r="2" fill="#dfe6ff"/>
+  <circle cx="430" cy="190" r="2" fill="#dfe6ff"/>
+  <rect width="512" height="512" fill="url(#glow)"/>
+  <path d="M256 190 C300 250 320 290 300 340 C290 365 270 375 256 375 C242 375 222 365 212 340 C192 290 212 250 256 190 Z" fill="url(#flame)"/>
+  <path d="M256 270 C275 300 282 320 272 345 C266 358 260 362 256 362 C252 362 246 358 240 345 C230 320 237 300 256 270 Z" fill="#fff1c9" opacity="0.85"/>
+  <rect x="160" y="370" width="192" height="26" rx="13" fill="#6b4630" transform="rotate(-10 256 383)"/>
+  <rect x="160" y="370" width="192" height="26" rx="13" fill="#7a5238" transform="rotate(10 256 383)"/>
+</svg>

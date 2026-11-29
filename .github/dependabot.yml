@@ -1,0 +1,11 @@
+# 使っているパッケージに脆弱性や更新があったら、自動で知らせてくれる設定
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
