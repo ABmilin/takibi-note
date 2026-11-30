@@ -1,0 +1,44 @@
+name: 不具合の報告 / Bug report
+description: うまく動かないところを教えてください / Tell us what isn't working
+title: "[不具合] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        報告ありがとうございます！ English is fine too.
+        **Issues は誰でも見られます。バックアップファイルの中身や、個人的な情報は書かないでください。**
+        Issues are public. Please don't include your backup file or any personal information.
+  - type: textarea
+    id: what
+    attributes:
+      label: 何が起きた？ / What happened?
+      description: どうなったか、どうなってほしかったか / What happened, and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: どうやったら起きる？ / Steps to reproduce
+      placeholder: |
+        1. タイマーを開く
+        2. 開始を押す
+        3. ...
+  - type: input
+    id: device
+    attributes:
+      label: 機種と iOS のバージョン / Device and OS version
+      placeholder: "例：iPhone 15 Pro Max / iOS 26.1"
+  - type: dropdown
+    id: mode
+    attributes:
+      label: どこで開いている？ / How do you open the app?
+      options:
+        - ホーム画面に追加したアプリ / Home Screen app
+        - Safari
+        - そのほかのブラウザ / Other browser
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: スクリーンショット（あれば） / Screenshot (optional)
+      description: 画像をここにドラッグできます。個人的な予定やメモが写っていないか確認してください / You can drag an image here. Make sure no personal plans or notes are visible

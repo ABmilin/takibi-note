@@ -1,0 +1,17 @@
+name: 感想・要望 / Feedback or request
+description: 感想や「こんな機能がほしい」をどうぞ / Share your thoughts or ideas
+title: "[感想・要望] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        気軽にどうぞ！ English is fine too.
+        **Issues は誰でも見られます。個人的な情報は書かないでください。**
+        Issues are public. Please don't include any personal information.
+  - type: textarea
+    id: feedback
+    attributes:
+      label: 感想・要望 / Your feedback
+    validations:
+      required: true

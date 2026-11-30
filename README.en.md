@@ -1,6 +1,10 @@
-# Takibi Note
+<p align="center">
+  <img src="docs/images/icon.png" width="120" alt="Takibi Note icon">
+</p>
 
-[日本語](README.md) ｜ **English**
+<h1 align="center">Takibi Note</h1>
+
+<p align="center"><a href="README.md">日本語</a> ｜ <b>English</b></p>
 
 A planner app you use while gazing at a starry sky and a campfire.
 It combines a to-do list, calendar, notes, goals and a Pomodoro timer, and the campsite slowly grows as you get things done.
@@ -17,6 +21,11 @@ It is designed for an iPhone in landscape, propped up on your desk.
 - **Your data stays on your device**: there is no server, and your records are never sent anywhere
 - **Works offline**: once opened, it works without a connection
 
+## Why I made this
+
+I needed to work on my graduation thesis, but I just couldn't get motivated at home.
+So I made myself a planner I could use while watching a campfire, to make sitting down at my desk a little more inviting.
+
 ---
 
 ## Contents
@@ -26,8 +35,10 @@ It is designed for an iPhone in landscape, propped up on your desk.
 - [Features](#features)
 - [How XP works](#how-xp-works)
 - [Security by design](#security-by-design)
-- [For developers](#for-developers)
 - [Known limitations](#known-limitations)
+- [Feedback and bug reports](#feedback-and-bug-reports)
+- [Running it yourself](#running-it-yourself)
+- [Credits and license](#credits-and-license)
 
 ---
 
@@ -239,163 +250,7 @@ You earn XP for what you do, and the campsite grows. The numbers can be changed 
 
 On the repository side, secret scanning (push protection), no automatic workflow runs for pull requests from outside contributors, and a rule that blocks deleting or force-pushing to `main` are also enabled.
 
-**A backup file contains all of your records. Do not commit it to GitHub.**
-
----
-
-## For developers
-
-### Requirements
-
-- Node.js 20 or later (the LTS version from [nodejs.org](https://nodejs.org/), or `brew install node`)
-- An editor such as VS Code
-
-### Run it on a Mac
-
-```bash
-cd takibi-note
-npm install        # first time only
-npm run dev        # start the dev server
-```
-
-Open the `http://localhost:5173/` address shown in the terminal.
-In Chrome's developer tools, set the screen size to an iPhone in landscape (for example, 852 × 393) to see something close to the real device.
-
-To check the production build:
-
-```bash
-npm run build      # type check → build to dist/
-npm run preview    # serve it at http://localhost:4173/
-```
-
-### Check it on an iPhone (same Wi-Fi)
-
-```bash
-npm run dev:phone
-```
-
-Open the `Network: http://192.168.x.x:5173/` address in Safari on your iPhone.
-
-- **Only use this on a network you trust, such as your home Wi-Fi** (other devices on the same network can see it too). Stop it with `Ctrl + C` when you're done
-- In this mode it can't run as a Home Screen app (that requires HTTPS)
-
-### Publish with GitHub Pages (free)
-
-1. Create a **public** repository on GitHub
-2. Push this folder
-   ```bash
-   git init
-   git add .
-   git commit -m "first commit"
-   git branch -M main
-   git remote add origin https://github.com/<username>/takibi-note.git
-   git push -u origin main
-   ```
-3. In the repository, set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**
-4. After a few minutes it is published at `https://<username>.github.io/takibi-note/` (you can follow the progress in the Actions tab)
-
-After that, every push to `main` updates the site automatically.
-
-### Updating from a new zip
-
-> ⚠ Replacing the whole folder in Finder deletes the `.git` folder that connects it to GitHub. **Copy only the contents.**
-
-1. Unzip it and rename the new folder to `takibi-note-new` (so you don't mix it up with your working folder)
-2. Open a terminal in your usual `takibi-note` folder and check where you are and the state
-   ```bash
-   pwd          # make sure this is your usual folder
-   git status   # "nothing to commit" means you're good
-   ```
-3. Copy only the contents over (adjust the path to where `takibi-note-new` is)
-   ```bash
-   cp -R ../takibi-note-new/. .
-   ```
-4. Check that it works
-   ```bash
-   npm install
-   npm run dev
-   ```
-5. Review the changed files and publish
-   ```bash
-   git status
-   git add .
-   git commit -m "Describe the change"
-   git push
-   ```
-
-- After merging a pull request on GitHub, run `git pull` on your Mac before working
-- If `git push` is rejected, don't use `--force`; run `git pull` first
-
-Data saved in the browser (to-dos, notes, …) carries over after updating.
-
-### File structure
-
-```
-takibi-note/
-├─ index.html                 entry HTML
-├─ public/
-│  ├─ manifest.webmanifest    Home Screen app settings
-│  ├─ sw.js                   Service Worker for offline use
-│  └─ icons/                  app icons
-├─ docs/images/               README screenshots (not included in the app)
-├─ src/
-│  ├─ main.tsx                startup
-│  ├─ App.tsx                 overall layout (view modes, menu)
-│  ├─ hooks.ts                timer watcher, keep screen on, sound, notifications
-│  ├─ styles.css              styles
-│  ├─ types.ts                data types
-│  ├─ config/                 ★ numbers and content you may want to tweak
-│  │  ├─ xp.ts                  how XP is earned, how fast the campsite grows
-│  │  ├─ unlocks.ts             gear, lights, stars and titles that unlock
-│  │  ├─ badges.ts              badges
-│  │  ├─ fun.ts                 visitors, found items, fish, camp meals, marshmallows
-│  │  ├─ fireTalk.ts            campfire lines
-│  │  ├─ fireColors.ts          flame colors
-│  │  └─ defaults.ts            default settings, color choices
-│  ├─ store/
-│  │  ├─ store.ts               saving and loading data
-│  │  └─ actions.ts             functions that change data (XP is awarded here)
-│  ├─ lib/                    calculations (dates, repeats, moon age and meteor showers, weather, streaks, backup)
-│  ├─ scene/                  background animation (Canvas)
-│  │  ├─ Scene.ts               main draw loop, speech bubbles, visitors, fishing
-│  │  ├─ fire.ts                campfire, sparks
-│  │  ├─ items.ts               camping gear, tent, fishing rod
-│  │  ├─ lights.ts              string lights
-│  │  ├─ creatures.ts           visitors, cat, marshmallow
-│  │  ├─ events.ts              seasonal decorations
-│  │  └─ layout.ts              positions
-│  ├─ audio/AudioEngine.ts    ambient and end sounds (synthesized with the Web Audio API)
-│  ├─ components/             shared parts (left menu, icons, modals, …)
-│  └─ features/               one folder per screen
-│     ├─ today/                 Today, getting ready to go out
-│     ├─ todo/                  To-do
-│     ├─ calendar/              Calendar, events
-│     ├─ memo/                  Notes, bedtime reading list
-│     ├─ goal/                  Goals, habits
-│     ├─ timer/                 Pomodoro
-│     ├─ camp/                  Level, badges, constellations, collection, wishes
-│     ├─ review/                Review, campfire diary, activity grass
-│     ├─ settings/              Settings
-│     └─ dialogs/               overdue, bedtime, guide, search
-└─ .github/                   automatic publishing (Actions) and Dependabot
-```
-
-Visitors, found items, fish, camp meals and marshmallows live in `src/config/fun.ts`, campfire lines in `src/config/fireTalk.ts`, and flame colors in `src/config/fireColors.ts`. You can add to or change them there.
-
-### Things to check on a real device
-
-- [ ] It can be added to the Home Screen and opened
-- [ ] The layout holds up in landscape (nothing under the notch or home indicator)
-- [ ] The left menu scrolls and is easy to tap
-- [ ] Turning it to portrait shows the "turn your iPhone sideways" message
-- [ ] The screen doesn't dim while working (Settings → Keep screen on)
-- [ ] The timer end sound plays (also check in silent mode)
-- [ ] Ambient sounds play, the mix sliders work, and there's no pop when closing
-- [ ] Setting the weather to rain shows raindrops and plays the rain sound
-- [ ] After locking the screen and coming back, the time left is correct
-- [ ] It opens in airplane mode (offline)
-- [ ] The animation isn't too heavy and battery use is reasonable (if heavy, use "Animation: reduced")
-- [ ] Exporting and then importing a backup restores everything
+**A backup file contains all of your records. Don't send it to others or put it anywhere public.**
 
 ---
 
@@ -407,3 +262,56 @@ Visitors, found items, fish, camp meals and marshmallows live in `src/config/fun
 - Keeping the screen on and playing sound in silent mode may behave differently depending on the iOS version
 - Meteor shower dates are approximate for each year
 - The interface is in Japanese only
+
+---
+
+## Feedback and bug reports
+
+Thoughts, bug reports, feature ideas — anything is welcome in [Issues](https://github.com/ABmilin/takibi-note/issues).
+Click "New issue" and choose "Bug report" or "Feedback / request". Writing in English is fine.
+
+Issues are public, so **please don't include the contents of your backup file or any personal information**.
+
+---
+
+## Running it yourself
+
+### Requirements
+
+- Node.js 20 or later (the LTS version from [nodejs.org](https://nodejs.org/), or `brew install node`)
+
+### Run it on your computer
+
+```bash
+git clone https://github.com/ABmilin/takibi-note.git
+cd takibi-note
+npm install        # first time only
+npm run dev        # start the dev server
+```
+
+Open the `http://localhost:5173/` address shown in the terminal.
+In Chrome's developer tools, set the screen size to an iPhone in landscape (for example, 852 × 393) to see something close to the real device.
+
+### Build
+
+```bash
+npm run build      # type check → build to dist/
+npm run preview    # serve it at http://localhost:4173/
+```
+
+### Publish it on your own GitHub Pages (free)
+
+1. **Fork** this repository
+2. In your fork, set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**
+3. Enable workflows in the **Actions** tab
+4. Push to `main`, and it will be published at `https://<username>.github.io/takibi-note/`
+
+The file structure and the author's working notes are in [docs/開発メモ.md](docs/開発メモ.md) (Japanese).
+
+---
+
+## Credits and license
+
+- Designed and coded together with [Claude](https://claude.ai/), Anthropic's AI
+- The icon was generated with Gemini
+- No license is specified. You're welcome to read the code, but please don't republish or redistribute it

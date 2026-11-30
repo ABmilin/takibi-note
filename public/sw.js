@@ -2,8 +2,8 @@
 // 役割：アプリのファイルを iPhone に保存して、オフラインでも開けるようにする。
 // 自分のサイト（同じオリジン）のファイルだけを扱い、外部には一切通信しない。
 
-const CACHE = 'takibi-note-v1'
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg']
+const CACHE = 'takibi-note-v2'
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-64.png']
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)))

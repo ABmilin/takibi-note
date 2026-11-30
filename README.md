@@ -1,6 +1,10 @@
-# Takibi Note
+<p align="center">
+  <img src="docs/images/icon.png" width="120" alt="Takibi Note のアイコン">
+</p>
 
-**日本語** ｜ [English](README.en.md)
+<h1 align="center">Takibi Note</h1>
+
+<p align="center"><b>日本語</b> ｜ <a href="README.en.md">English</a></p>
 
 星空と焚き火を眺めながら使う、手帳アプリです。
 ToDo・カレンダー・メモ・ゴール・ポモドーロタイマーがひとつになっていて、がんばった分だけキャンプの景色が少しずつ育っていきます。
@@ -15,6 +19,11 @@ iPhone を横にして、机に立てかけて使うことを想定していま�
 - **データは自分の端末の中だけ**：サーバーがなく、記録がどこかに送られることはありません
 - **オフラインでも動く**：一度開けば、電波がなくても使えます
 
+## 作った理由
+
+卒論を進めなきゃいけないのに、家だとなかなかやる気が出なくて。
+少しでも机に向かいたくなるように、焚き火を眺めながら使える手帳を自分用に作りました。
+
 ---
 
 ## もくじ
@@ -24,8 +33,10 @@ iPhone を横にして、机に立てかけて使うことを想定していま�
 - [機能](#機能)
 - [XP（経験値）のしくみ](#xp経験値のしくみ)
 - [安全のための設計](#安全のための設計)
-- [開発者向け](#開発者向け)
 - [わかっている制限](#わかっている制限)
+- [感想・不具合の報告](#感想不具合の報告)
+- [自分で動かしたい人へ](#自分で動かしたい人へ)
+- [クレジット・ライセンス](#クレジットライセンス)
 
 ---
 
@@ -237,163 +248,7 @@ iPhone を横にして、机に立てかけて使うことを想定していま�
 
 リポジトリ側では、シークレットスキャン（Push protection）、外部の人の Pull request で自動処理を動かさない設定、`main` ブランチの削除・強制上書きを禁止するルールも有効にしています。
 
-**バックアップファイルには自分の記録が全部入っています。GitHub にはコミットしないでください。**
-
----
-
-## 開発者向け
-
-### 必要なもの
-
-- Node.js 20 以上（[nodejs.org](https://nodejs.org/) の LTS 版、または `brew install node`）
-- VS Code など
-
-### Mac で動かす
-
-```bash
-cd takibi-note
-npm install        # 最初の1回だけ
-npm run dev        # 開発サーバーを起動
-```
-
-表示された `http://localhost:5173/` をブラウザで開きます。
-Chrome の開発者ツールで画面サイズを「iPhone の横向き」（例：852 × 393）にすると、実機に近い見た目で確認できます。
-
-本番と同じ形で確認するとき：
-
-```bash
-npm run build      # 型チェック → dist/ にビルド
-npm run preview    # http://localhost:4173/ で表示
-```
-
-### iPhone で見た目を確認する（同じ Wi-Fi）
-
-```bash
-npm run dev:phone
-```
-
-表示された `Network: http://192.168.x.x:5173/` を iPhone の Safari で開きます。
-
-- **家の Wi-Fi など、信頼できるネットワークでだけ使ってください**（同じネットワークの他の端末からも見られる状態になります）。確認が終わったら `Ctrl + C` で止めます
-- この方法では「ホーム画面に追加」したアプリとしては動きません（HTTPS が必要なため）
-
-### GitHub Pages で公開する（無料）
-
-1. GitHub で **public** リポジトリを作る
-2. このフォルダを push する
-   ```bash
-   git init
-   git add .
-   git commit -m "first commit"
-   git branch -M main
-   git remote add origin https://github.com/<ユーザー名>/takibi-note.git
-   git push -u origin main
-   ```
-3. リポジトリの **Settings → Pages → Build and deployment → Source** を **GitHub Actions** にする
-4. 数分待つと `https://<ユーザー名>.github.io/takibi-note/` で公開されます（Actions タブで進み具合が見られます）
-
-以降は `main` に push するたびに自動で更新されます。
-
-### 新しい zip で上書きするとき
-
-> ⚠ Finder でフォルダごと「置き換える」と、GitHub とつながるための `.git` フォルダが消えてしまいます。**中身だけをコピー**してください。
-
-1. zip を展開して、できたフォルダの名前を `takibi-note-new` に変える（いつものフォルダと区別するため）
-2. いつもの `takibi-note` フォルダでターミナルを開き、場所と状態を確認する
-   ```bash
-   pwd          # いつものフォルダか確認
-   git status   # 「nothing to commit」なら OK
-   ```
-3. 中身だけを上書きコピーする（`takibi-note-new` がある場所に合わせてパスを変える）
-   ```bash
-   cp -R ../takibi-note-new/. .
-   ```
-4. 動作を確認する
-   ```bash
-   npm install
-   npm run dev
-   ```
-5. 変わったファイルを確認して、公開する
-   ```bash
-   git status
-   git add .
-   git commit -m "変更の内容"
-   git push
-   ```
-
-- GitHub の画面で Pull request を取り込んだあとは、Mac 側で `git pull` をしてから作業してください
-- `git push` が「rejected」で断られても、`--force` は使わずに、先に `git pull` します
-
-ブラウザに保存されているデータ（ToDo やメモ）は、上書きしてもそのまま引き継がれます。
-
-### ファイル構成
-
-```
-takibi-note/
-├─ index.html                 入口の HTML
-├─ public/
-│  ├─ manifest.webmanifest    ホーム画面アプリの設定
-│  ├─ sw.js                   オフラインで使うための Service Worker
-│  └─ icons/                  アプリのアイコン
-├─ docs/images/               README のスクリーンショット（アプリには含まれない）
-├─ src/
-│  ├─ main.tsx                起動処理
-│  ├─ App.tsx                 画面全体の組み立て（表示モード・メニュー）
-│  ├─ hooks.ts                タイマーの見張り・画面を消さない・音・お知らせ
-│  ├─ styles.css              見た目
-│  ├─ types.ts                データの型
-│  ├─ config/                 ★ 調整したい数字や中身はここ
-│  │  ├─ xp.ts                  XP の入り方・景色が育つペース
-│  │  ├─ unlocks.ts             増えていく道具・ライト・星・称号
-│  │  ├─ badges.ts              バッジ
-│  │  ├─ fun.ts                 お客さん・落とし物・釣り・キャンプ飯・マシュマロ
-│  │  ├─ fireTalk.ts            焚き火のセリフ
-│  │  ├─ fireColors.ts          炎の色
-│  │  └─ defaults.ts            初期設定・色の候補
-│  ├─ store/
-│  │  ├─ store.ts               データの保存と読み込み
-│  │  └─ actions.ts             データを変更する処理（XP 付与もここ）
-│  ├─ lib/                    計算（日付・くり返し・月齢と流星群・天気・連続記録・バックアップ）
-│  ├─ scene/                  背景のアニメーション（Canvas）
-│  │  ├─ Scene.ts               全体の描画ループ・吹き出し・お客さん・釣り
-│  │  ├─ fire.ts                焚き火・火の粉
-│  │  ├─ items.ts               キャンプ道具・テント・釣りざお
-│  │  ├─ lights.ts              イルミネーション
-│  │  ├─ creatures.ts           お客さん・ねこ・マシュマロ
-│  │  ├─ events.ts              季節のイベントの飾り
-│  │  └─ layout.ts              配置
-│  ├─ audio/AudioEngine.ts    環境音・終了音（Web Audio API で合成）
-│  ├─ components/             共通の部品（左のメニュー・アイコン・モーダルなど）
-│  └─ features/               画面ごと
-│     ├─ today/                 今日・出かける準備
-│     ├─ todo/                  ToDo
-│     ├─ calendar/              カレンダー・予定
-│     ├─ memo/                  メモ・寝る前に読むリスト
-│     ├─ goal/                  ゴール・習慣
-│     ├─ timer/                 ポモドーロ
-│     ├─ camp/                  レベル・バッジ・星座・図鑑・お願いごと
-│     ├─ review/                振り返り・焚き火日記・草
-│     ├─ settings/              設定
-│     └─ dialogs/               期限切れ・寝る前・ガイド・検索
-└─ .github/                   自動公開（Actions）と Dependabot
-```
-
-お客さん・落とし物・魚・キャンプ飯・マシュマロは `src/config/fun.ts`、焚き火のセリフは `src/config/fireTalk.ts`、炎の色は `src/config/fireColors.ts` で増やしたり変えたりできます。
-
-### 実機で確認したいこと
-
-- [ ] ホーム画面に追加して開ける
-- [ ] 横向きで表示が崩れない（ノッチやホームバーに重ならない）
-- [ ] 左のメニューがスクロールでき、押しやすい
-- [ ] 縦にすると「iPhone を横にしてね」が出る
-- [ ] 作業中に画面が暗くならない（設定 →「画面を消さない」）
-- [ ] タイマー終了音が鳴る（マナーモードのときも確認）
-- [ ] 環境音が鳴り、割合のスライダーが効く。閉じるときに「プツッ」と鳴らない
-- [ ] 天気を「雨」にすると、雨の音と雨粒が出る
-- [ ] 画面をロックして戻ったとき、タイマーの残り時間が正しい
-- [ ] 機内モードでも開ける（オフライン動作）
-- [ ] 背景のアニメーションが重くないか、電池の減り方（重ければ「アニメーション：ひかえめ」）
-- [ ] バックアップの書き出し → 読み込みで元に戻る
+**バックアップファイルには、あなたの記録が全部入っています。人に送ったり、誰でも見られる場所に置いたりしないでください。**
 
 ---
 
@@ -405,3 +260,56 @@ takibi-note/
 - 画面を消さない機能・マナーモード中の音は、iOS のバージョンによって動きが違うことがあります
 - 流星群の時期は、毎年のおおよその日付です
 - 画面の文字は日本語だけです
+
+---
+
+## 感想・不具合の報告
+
+感想・不具合の報告・「こんな機能がほしい」など、[Issues](https://github.com/ABmilin/takibi-note/issues) から気軽にどうぞ。
+「New issue」を押すと、「不具合の報告」と「感想・要望」を選べます。
+
+Issues は誰でも見られる場所なので、**バックアップファイルの中身や個人的な情報は書かないでください**。
+
+---
+
+## 自分で動かしたい人へ
+
+### 必要なもの
+
+- Node.js 20 以上（[nodejs.org](https://nodejs.org/) の LTS 版、または `brew install node`）
+
+### パソコンで動かす
+
+```bash
+git clone https://github.com/ABmilin/takibi-note.git
+cd takibi-note
+npm install        # 最初の1回だけ
+npm run dev        # 開発サーバーを起動
+```
+
+表示された `http://localhost:5173/` をブラウザで開きます。
+Chrome の開発者ツールで画面サイズを「iPhone の横向き」（例：852 × 393）にすると、実機に近い見た目で確認できます。
+
+### ビルド
+
+```bash
+npm run build      # 型チェック → dist/ にビルド
+npm run preview    # http://localhost:4173/ で表示
+```
+
+### 自分の GitHub Pages で公開する（無料）
+
+1. このリポジトリを **Fork** する
+2. Fork したリポジトリの **Settings → Pages → Build and deployment → Source** を **GitHub Actions** にする
+3. **Actions** タブで、ワークフローを有効にする
+4. `main` に push すると、`https://<ユーザー名>.github.io/takibi-note/` で公開されます
+
+ファイル構成や、作者用の作業メモは [docs/開発メモ.md](docs/開発メモ.md) にあります。
+
+---
+
+## クレジット・ライセンス
+
+- 設計からコードまで、[Claude](https://claude.ai/)（Anthropic の AI）と相談しながら作りました
+- アイコンは Gemini で生成しています
+- ライセンスは設定していません。コードを見るのは自由ですが、転載・再配布はご遠慮ください
