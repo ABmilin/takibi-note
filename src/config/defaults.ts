@@ -48,6 +48,7 @@ export const DEFAULT_SETTINGS: Settings = {
     habits: true,
   },
   weather: 'auto',
+  region: null,
   birthday: null,
   names: { fire: '', cat: '' },
   fireColor: 'normal',
@@ -123,6 +124,7 @@ export function createInitialData(): AppData {
       lastBedtimeDate: null,
       expanded: false,
       yearSummarySeen: null,
+      weatherCache: null,
     },
   }
 }

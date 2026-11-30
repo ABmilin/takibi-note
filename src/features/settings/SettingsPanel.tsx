@@ -12,6 +12,7 @@ import { newId } from '../../lib/date'
 import { OutingModal } from '../today/OutingModal'
 import { FIRE_COLORS } from '../../config/fireColors'
 import { progress } from '../../lib/game'
+import { RealWeatherSetup, RealWeatherStatus } from './RealWeather'
 
 const MIX_LABELS: { key: keyof SoundMix; label: string }[] = [
   { key: 'fire', label: '薪の音' },
@@ -26,6 +27,7 @@ export function SettingsPanel() {
   const d = useStore((s) => s)
   const st = d.settings
   const [cat, setCat] = useState<Category | 'new' | null>(null)
+  const [realSetup, setRealSetup] = useState(false)
   const [outing, setOuting] = useState(false)
   const [presetName, setPresetName] = useState('')
   const [importing, setImporting] = useState<AppData | null>(null)
@@ -164,15 +166,27 @@ export function SettingsPanel() {
         <Field label="天気">
           <Seg
             value={st.weather}
-            onChange={(v) => updateSettings((s) => (s.weather = v))}
+            onChange={(v) => {
+              // 本物の天気は、説明を読んで都道府県を選んでからオンにする
+              if (v === 'real' && !st.region) setRealSetup(true)
+              else updateSettings((s) => (s.weather = v))
+            }}
             options={[
               { value: 'auto', label: '天気まかせ' },
               { value: 'clear', label: 'いつも晴れ' },
               { value: 'rain', label: '雨' },
               { value: 'snow', label: '雪' },
+              { value: 'real', label: '本物の天気' },
             ]}
           />
         </Field>
+        {st.weather === 'real' ? (
+          <RealWeatherStatus />
+        ) : (
+          <div className="small faint" style={{ marginTop: -4, marginBottom: 8 }}>
+            「本物の天気」にすると、選んだ都道府県の天気と気温に合わせて景色が変わります（インターネットにつながります。使う人だけオンにしてください）。
+          </div>
+        )}
         <div className="cols">
           <Field label="焚き火の名前（なくてもOK）">
             <input className="input" maxLength={12} value={st.names.fire} onChange={(e) => updateSettings((s) => (s.names.fire = e.target.value))} placeholder="例：ほむら" />
@@ -301,13 +315,14 @@ export function SettingsPanel() {
           使い方ガイドをもう一度見る
         </button>
         <div className="small faint" style={{ marginTop: 12 }}>
-          Takibi Note v0.2.0 ・{' '}
+          Takibi Note v0.3.0 ・{' '}
           <a href="./licenses.md" target="_blank" rel="noopener" style={{ color: 'inherit' }}>
             使っている部品のライセンス
           </a>
         </div>
       </div>
 
+      {realSetup && <RealWeatherSetup onClose={() => setRealSetup(false)} />}
       {cat && <CategoryForm cat={cat === 'new' ? undefined : cat} onClose={() => setCat(null)} />}
       {outing && <OutingModal onClose={() => setOuting(false)} />}
       {importing && (

@@ -167,7 +167,22 @@ export type PanelId =
   | 'review'
   | 'settings'
 
-export type WeatherMode = 'auto' | 'clear' | 'rain' | 'snow'
+/** real = 本物の天気（Open-Meteo から取る。使う人だけオンにする） */
+export type WeatherMode = 'auto' | 'clear' | 'rain' | 'snow' | 'real'
+
+/** 本物の天気：最後に取ってきた結果 */
+export interface RealWeatherCache {
+  /** 取ってきた時刻（ISO） */
+  at: string
+  /** どの都道府県の天気か */
+  region: string
+  /** 今の気温・今日の最高・最低（℃） */
+  temp: number
+  max: number
+  min: number
+  /** 天気の番号（WMO の天気コード） */
+  code: number
+}
 
 /** 朝のおみくじの結果 */
 export interface OmikujiResult {
@@ -222,6 +237,8 @@ export interface Settings {
   calendarFilters: CalendarFilters
   /** 天気：auto = ときどきランダムに雨（冬の夜は雪のことも）, clear = 晴れ, rain = 雨, snow = 雪 */
   weather: WeatherMode
+  /** 本物の天気で使う都道府県（config/prefectures.ts の key） */
+  region: string | null
   /** 誕生日（'MM-DD'） */
   birthday: string | null
   /** 焚き火とねこの名前 */
@@ -334,5 +351,7 @@ export interface AppData {
     expanded: boolean
     /** もう見た「1年のまとめ」の年 */
     yearSummarySeen: string | null
+    /** 本物の天気の、最後に取ってきた結果 */
+    weatherCache: RealWeatherCache | null
   }
 }

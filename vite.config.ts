@@ -10,7 +10,8 @@ const CSP = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "media-src 'self' blob:",
-  "connect-src 'self'",
+  // 本物の天気（設定でオンにした人だけ）のために、Open-Meteo の天気のアドレスにだけ通信を許可する
+  "connect-src 'self' https://api.open-meteo.com",
   "worker-src 'self'",
   "manifest-src 'self'",
   "font-src 'self'",

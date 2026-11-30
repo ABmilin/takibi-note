@@ -7,7 +7,9 @@ import { refreshSeries, setMode, setPanel } from './store/actions'
 import { Icon } from './components/Icon'
 import { Rail } from './components/Rail'
 import { SceneCanvas, type EditState } from './components/SceneCanvas'
-import { useSound, useTimerTick, useToasts, useWakeLock } from './hooks'
+import { useRealWeather, useSound, useTimerTick, useToasts, useWakeLock } from './hooks'
+import { freshReal } from './lib/realWeather'
+import { prefectureOf } from './config/prefectures'
 import { TodayPanel } from './features/today/TodayPanel'
 import { TodoPanel } from './features/todo/TodoPanel'
 import { CalendarPanel } from './features/calendar/CalendarPanel'
@@ -87,6 +89,14 @@ export function App() {
   useTimerTick()
   useWakeLock(settings.keepAwake)
   useSound()
+  useRealWeather()
+  const real = useStore((s) => freshReal(s))
+  // 気温の表示を、古くなったら消すために、ときどき描き直す
+  const [, setTick] = useState(0)
+  useEffect(() => {
+    const iv = window.setInterval(() => setTick((t) => t + 1), 5 * 60 * 1000)
+    return () => window.clearInterval(iv)
+  }, [])
 
   useEffect(() => {
     refreshSeries()
@@ -189,6 +199,7 @@ export function App() {
             <div className="sky-info">
               {moonPhaseName(now)}
               {shower ? ` ・ ${shower.name}` : ''}
+              {real ? ` ・ ${prefectureOf(real.region)?.short ?? ''} ${Math.round(real.temp)}℃（${Math.round(real.max)}℃／${Math.round(real.min)}℃）` : ''}
             </div>
           </div>
           <div className={`side ${ui.expanded && panel === 'calendar' ? 'wide' : ''}`}>{renderPanel()}</div>

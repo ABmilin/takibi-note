@@ -18,7 +18,7 @@ It is designed for an iPhone in landscape, propped up on your desk.
 (On iPhone, adding it to your Home Screen is recommended → [Using it on iPhone](#using-it-on-iphone))
 
 - **Free, no sign-up**: no login or account needed
-- **Your data stays on your device**: there is no server, and your records are never sent anywhere
+- **Your data stays on your device**: there is no server, and your records are never sent anywhere (only if you turn on "Real weather" does the app send the location of the prefecture you chose to a weather service)
 - **Works offline**: once opened, it works without a connection
 
 ## Why I made this
@@ -168,7 +168,7 @@ The tasks and events in the screenshots are sample data.
 - **Make constellations**: connect stars with lines and name your own constellation
 - **Streaks and rest tickets**: your streak grows on active days. You get two "rest tickets" per week that are used automatically on days off, so a little rest doesn't break your streak
 - **Tonight's sky**: moon phase (moon age), season and meteor showers
-- **Weather**: random, always clear, rain, or snow
+- **Weather**: random, always clear, rain, snow, or real weather
 - **XP table**: the XP needed for each step
 - **Collection**: badges (44 kinds, 11 of them "secret badges" you can't see until you earn them), visitors, found items, camp meals, fish, marshmallows, wishes and omikuji
 
@@ -198,6 +198,12 @@ The tasks and events in the screenshots are sample data.
   - **Snow**: on winter nights, it sometimes snows instead of rains, and the ground turns slightly white
   - **Rainbow**: when the rain stops during the day, a rainbow appears behind the mountains
   - **Morning fog**: about one day in three, fog drifts near the ground from 5:00 to 8:30
+- **Real weather** (opt-in): choose your prefecture in Settings, and the scenery follows the current weather and temperature there
+  - Reflects clear, cloudy, rain, snow, fog and thunderstorms (more thunder during storms)
+  - The current temperature and today's high and low appear next to the moon name in the bottom left (for example, "新潟 8℃（12℃／3℃）")
+  - On cold days, hot days and snowy days, the campfire says something to match
+  - Weather comes from [Open-Meteo](https://open-meteo.com/) once an hour. Without a connection, the last result is used for up to 3 hours, then it falls back to random weather
+  - **Only the location of the chosen prefecture (around its capital) is sent.** GPS is not used. It's off by default
 - **Seasonal events**: Christmas, New Year, Tanabata, Halloween, moon viewing (Tsukimi), and your birthday (set in Settings). Falling particles change with the season (cherry blossoms, autumn leaves, snow, …)
 - **Touch the scenery**: the campfire, tent, lanterns, moon, stream, sky, cat, visitors and dropped items all react
 - **Make a wish on a shooting star**: tap a shooting star while it's falling to write a wish. Mark it as "came true" later
@@ -238,7 +244,7 @@ The tasks and events in the screenshots are sample data.
 
 - Pomodoro lengths, clock style, font size, animation (normal / reduced)
 - Keep screen on, which screen to open at launch, bedtime reminder time
-- Sound (ambient, master volume, mix, end sound, thunder), weather, birthday, names for the campfire and the cat, flame color
+- Sound (ambient, master volume, mix, end sound, thunder), weather (prefecture for real weather), birthday, names for the campfire and the cat, flame color
 - Manage categories, edit the steps for getting ready to go out
 - **Export backup / Restore from backup** (a JSON file; on iPhone, use "Save to Files")
 - A list of the open-source licenses used in the app
@@ -271,14 +277,18 @@ You earn XP for what you do, and the campsite grows. The numbers can be changed 
 
 | What it does | Why |
 |---|---|
-| No server, no login, no external APIs | Removes any path for your information to leave your device |
+| No server, no login | Removes any path for your information to leave your device |
 | Data is stored only on the device (localStorage) | Only code goes to GitHub, never your records |
-| Content-Security-Policy on the published site | Blocks scripts from other sites and any outgoing connections |
+| The only outside connection is "Real weather", and it's opt-in | It sends only the location of the chosen prefecture, never your to-dos, notes or other records |
+| Content-Security-Policy on the published site | Blocks scripts from other sites. The only address the app may connect to is the weather API (`api.open-meteo.com`) |
+| No API key for the weather API | No secret key needs to live in the public code |
 | No external images, sounds or fonts | Sounds are synthesized in code and the scene is drawn on a Canvas |
 | Only React and Vite (plus TypeScript) as dependencies | Keeps the attack surface small |
 | Dependabot (`.github/dependabot.yml`) | Notifies about updates and vulnerabilities in packages and GitHub Actions |
 | Minimal GitHub Actions permissions | Only `contents: read` and what Pages needs to publish |
 | `.env` and backup files in `.gitignore` | Prevents accidental commits |
+
+When "Real weather" is on, the way the internet works means your device's IP address reaches Open-Meteo when the weather is fetched. If that bothers you, leave it off (with it off, the app makes no outside connections at all).
 
 On the repository side, secret scanning (push protection), no automatic workflow runs for pull requests from outside contributors, and a rule that blocks deleting or force-pushing to `main` are also enabled.
 
@@ -293,6 +303,7 @@ On the repository side, secret scanning (push protection), no automatic workflow
 - iPhone browsers can't vibrate, so the timer only plays a sound when it ends
 - Keeping the screen on and playing sound in silent mode may behave differently depending on the iOS version
 - Meteor shower dates are approximate for each year
+- Real weather is per prefecture (around its capital), so it may differ from the actual weather elsewhere in the same prefecture. It's unavailable when the weather service is down
 - The interface is in Japanese only
 
 ---
@@ -346,5 +357,6 @@ The file structure and the author's working notes are in [docs/開発メモ.md](
 
 - Designed and coded together with [Claude](https://claude.ai/), Anthropic's AI
 - The icon was generated with Gemini
+- Weather data: [Open-Meteo.com](https://open-meteo.com/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/))
 - No license is specified. You're welcome to read the code, but please don't republish or redistribute it
 - The licenses of the bundled open-source packages (such as React) are listed in [licenses.md](https://abmilin.github.io/takibi-note/licenses.md) (also linked from the app's Settings)

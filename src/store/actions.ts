@@ -27,7 +27,8 @@ import { BADGES } from '../config/badges'
 import { UNLOCKS } from '../config/unlocks'
 import { XP } from '../config/xp'
 import { emit } from '../lib/bus'
-import { daylight, isRaining, meteorShowerToday, moonIllumination, seasonEvent, seasonOf, weatherAt } from '../lib/sky'
+import { daylight, meteorShowerToday, moonIllumination, seasonEvent, seasonOf } from '../lib/sky'
+import { currentWeather } from '../lib/realWeather'
 import { FINDS, FISH, friendshipOf, MARSHMALLOWS, MEALS, RARITY_WEIGHT, VISITORS, type TimeOfDay } from '../config/fun'
 import { pick, pickWeighted } from '../lib/random'
 import { LUCKY_ADVICE, LUCKY_ITEMS, OMIKUJI_HOURS, OMIKUJI_RANKS } from '../config/omikuji'
@@ -447,7 +448,7 @@ function completeWork(d: AppData, minutes: number, endMs: number) {
   if (session.place === 'library') xp *= XP.libraryMultiplier
   addXp(d, xp, `pomo:${session.id}`, isoToKey(session.end))
   if (meteorShowerToday(new Date(endMs))) d.game.seenRare.shower = now()
-  if (weatherAt(new Date(endMs), d.settings.weather) === 'snow' && daylight(new Date(endMs)).light < 0.3) d.game.seenRare.snowPomo = now()
+  if (currentWeather(d, new Date(endMs)).weather === 'snow' && daylight(new Date(endMs)).light < 0.3) d.game.seenRare.snowPomo = now()
   d.timer.completedWorkCount++
   beginBreak(d)
 }
@@ -618,7 +619,7 @@ export function timeOfDay(date = new Date()): TimeOfDay {
 export function catchFish(): string {
   const now = new Date()
   const tod = timeOfDay(now)
-  const rain = isRaining(now, getState().settings.weather)
+  const rain = currentWeather(getState(), now).weather === 'rain'
   const season = seasonOf(now)
   const fullMoon = moonIllumination(now) > 0.9
   const ok = FISH.filter(
@@ -800,6 +801,13 @@ function checkRequest(d: AppData, after: (() => void)[]) {
   after.push(() => {
     emit({ type: 'toast', text: `${name}のおねがいをかなえた！${f ? `おみやげ：${f.name}` : ''}` })
     window.setTimeout(() => emit({ type: 'say', text: requestDoneLine(name) }), 1500)
+  })
+}
+
+// ---------------- 本物の天気 ----------------
+export function setWeatherCache(cache: AppData['ui']['weatherCache']) {
+  update((d) => {
+    d.ui.weatherCache = cache
   })
 }
 

@@ -9,6 +9,10 @@ export interface TalkContext {
   level: number
   hour: number
   rain: boolean
+  /** 雪が降っているか */
+  snow: boolean
+  /** 本物の天気の、今の気温（オフのときは null） */
+  temp: number | null
   day: boolean
   event: string | null
   energy: 1 | 2 | 3 | undefined
@@ -159,6 +163,14 @@ function tierOf(level: number): 1 | 2 | 3 | 4 {
   return level <= 10 ? 1 : level <= 30 ? 2 : level <= 50 ? 3 : 4
 }
 
+/** 本物の天気（気温）や雪に合わせたひとこと */
+const WEATHER_LINE = {
+  cold: ['今日は冷えるね。もっと火に近づいて', '手、かじかんでない？', 'あったかい飲み物でもどう？', '外は寒いけど、ここはあったかいよ', '寒い日は、薪がよく燃える気がする'],
+  freezing: ['氷点下だって。薪、多めにくべるね', '息が白いね。今日は無理しないで', 'こんな日は、火のそばがいちばん'],
+  hot: ['暑い日は、ぼくも少し控えめに燃えるね', '水分、ちゃんととってね', '夜になったら、少し涼しくなるかな', '暑いから、休憩は長めでもいいよ'],
+  snow: ['雪、静かだね', 'しんしん降ってる。音が吸いこまれていくみたい', '雪の日の焚き火は、いつもよりあったかく見える'],
+}
+
 /** ふだんのひとこと：レベルのセリフ ＋ 状況 ＋ 数字 から選ぶ */
 export function idleLine(c: TalkContext): string {
   const pool: string[] = []
@@ -170,6 +182,10 @@ export function idleLine(c: TalkContext): string {
   if (c.day) pool.push(...SITUATION.day)
   if (c.hour >= 16 && c.hour < 19) pool.push(...SITUATION.dusk)
   if (c.rain) pool.push(...SITUATION.rain, ...SITUATION.rain)
+  if (c.snow) pool.push(...WEATHER_LINE.snow, ...WEATHER_LINE.snow)
+  if (c.temp !== null && c.temp <= 0) pool.push(...WEATHER_LINE.freezing, ...WEATHER_LINE.freezing)
+  if (c.temp !== null && c.temp <= 7) pool.push(...WEATHER_LINE.cold, ...WEATHER_LINE.cold)
+  if (c.temp !== null && c.temp >= 28) pool.push(...WEATHER_LINE.hot, ...WEATHER_LINE.hot)
   if (c.energy === 1) pool.push(...SITUATION.tired, ...SITUATION.tired)
   if (c.energy === 3) pool.push(...SITUATION.energetic)
   if (c.library) pool.push(...SITUATION.library)

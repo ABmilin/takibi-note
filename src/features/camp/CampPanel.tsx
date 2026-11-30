@@ -10,7 +10,8 @@ import { XP, XP_PER_DAY_ESTIMATE, REST_TICKETS_PER_WEEK, TYPICAL_DAY } from '../
 import { meteorShowerToday, moonAge, moonPhaseName, seasonOf, SEASON_LABEL } from '../../lib/sky'
 import { deleteConstellation, deleteWish, resetPlacements, toggleWishDone } from '../../store/actions'
 import { FINDS, FISH, friendshipOf, FRIENDSHIP, MARSHMALLOWS, MEALS, RARITY_LABEL, VISITORS } from '../../config/fun'
-import { EVENT_LABEL, seasonEvent, weatherAt } from '../../lib/sky'
+import { EVENT_LABEL, seasonEvent } from '../../lib/sky'
+import { codeLabel, currentWeather } from '../../lib/realWeather'
 import { OMIKUJI_RANKS } from '../../config/omikuji'
 import { rankColor } from '../fun/Omikuji'
 import { updateSettings } from '../../store/actions'
@@ -26,7 +27,8 @@ export function CampPanel({ onPlaceItems, onConstellation }: { onPlaceItems: () 
   const [reset, setReset] = useState(false)
   const [tab, setTab] = useState<'badge' | 'visitor' | 'meal' | 'marsh' | 'wish' | 'find' | 'fish' | 'omikuji'>('badge')
   const now = new Date()
-  const weather = weatherAt(now, d.settings.weather)
+  const cw = currentWeather(d, now)
+  const weather = cw.weather
   const shower = meteorShowerToday(now)
   const usedSlots = d.game.constellations.length
   const ev = seasonEvent(now, d.settings.birthday)
@@ -79,7 +81,7 @@ export function CampPanel({ onPlaceItems, onConstellation }: { onPlaceItems: () 
               {SEASON_LABEL[seasonOf(now)]}
               {shower ? ` ・ ${shower.name}` : ''}
               {ev ? ` ・ ${EVENT_LABEL[ev]}` : ''}
-              {weather === 'rain' ? ' ・ 雨' : weather === 'snow' ? ' ・ 雪' : ''}
+              {cw.real ? ` ・ ${codeLabel(cw.real.code)} ${Math.round(cw.real.temp)}℃` : weather === 'rain' ? ' ・ 雨' : weather === 'snow' ? ' ・ 雪' : ''}
             </div>
             <div style={{ marginTop: 6 }}>
               <Seg
@@ -90,6 +92,7 @@ export function CampPanel({ onPlaceItems, onConstellation }: { onPlaceItems: () 
                   { value: 'clear', label: '晴れ' },
                   { value: 'rain', label: '雨' },
                   { value: 'snow', label: '雪' },
+                  ...(d.settings.region ? [{ value: 'real' as const, label: '本物' }] : []),
                 ]}
               />
             </div>

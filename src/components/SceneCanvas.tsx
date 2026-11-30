@@ -4,7 +4,8 @@ import { Scene, type SceneInput } from '../scene/Scene'
 import { getState, subscribe, useStore } from '../store/store'
 import { progress } from '../lib/game'
 import { isoToKey, todayKey } from '../lib/date'
-import { daylight, foggy, isRaining, meteorShowerToday, moonAge, moonPhase, moonPhaseName, seasonEvent, seasonOf, weatherAt } from '../lib/sky'
+import { daylight, meteorShowerToday, moonAge, moonPhase, moonPhaseName, seasonEvent, seasonOf } from '../lib/sky'
+import { currentWeather } from '../lib/realWeather'
 import { FINDS, MARSHMALLOWS } from '../config/fun'
 import { FIRE_COLORS } from '../config/fireColors'
 import { afterWorkLine, birthdayLine, burnLine, fishLaterLine, goalLine, idleLine, rainbowLine, snowLine, tappedLine, unlockLine, visitorArriveLine, wishLine, type TalkContext } from '../config/fireTalk'
@@ -45,10 +46,13 @@ function pickFireLine(kind: 'idle' | 'tap' | 'afterWork' | 'fishLater'): string 
   const now = new Date()
   const today = todayKey()
   const wk = startOfWeek(today)
+  const cw = currentWeather(d, now)
   const ctx: TalkContext = {
     level: progress(d).level,
     hour: now.getHours(),
-    rain: isRaining(now, d.settings.weather),
+    rain: cw.weather === 'rain',
+    snow: cw.weather === 'snow',
+    temp: cw.real?.temp ?? null,
     day: daylight(now).light > 0.7,
     event: seasonEvent(now, d.settings.birthday),
     energy: d.energy[today],
@@ -71,7 +75,8 @@ function inputFrom(d: AppData): SceneInput {
   const p = progress(d)
   const now = new Date()
   const today = todayKey()
-  const weather = weatherAt(now, d.settings.weather)
+  const cw = currentWeather(d, now)
+  const weather = cw.weather
   return {
     items: p.items,
     lights: p.lights,
@@ -92,7 +97,9 @@ function inputFrom(d: AppData): SceneInput {
     glow: daylight(now).glow,
     rain: weather === 'rain',
     snow: weather === 'snow',
-    fog: foggy(now, d.settings.weather),
+    cloudy: weather === 'cloudy',
+    storm: cw.storm,
+    fog: cw.fog,
     event: seasonEvent(now, d.settings.birthday),
     drop: dropOf(d, today),
     names: d.settings.names,

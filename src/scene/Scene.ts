@@ -40,6 +40,10 @@ export interface SceneInput {
   snow: boolean
   /** 朝もや */
   fog: boolean
+  /** くもり（本物の天気のとき） */
+  cloudy: boolean
+  /** 雷雨（本物の天気のとき。雷が多め） */
+  storm: boolean
   event: SeasonEvent
   /** まだ拾っていない落とし物 */
   drop: { x: number; y: number; color: string } | null
@@ -226,12 +230,12 @@ export class Scene {
 
   private lookKey() {
     const i = this.input
-    return `${Math.round(i.light * 20)}-${Math.round(i.glow * 10)}-${i.rain}-${i.snow}`
+    return `${Math.round(i.light * 20)}-${Math.round(i.glow * 10)}-${i.rain}-${i.snow}-${i.cloudy}`
   }
 
   /** 雨か雪で、空が曇っているか */
   private get overcast() {
-    return this.input.rain || this.input.snow
+    return this.input.rain || this.input.snow || this.input.cloudy
   }
 
   resize() {
@@ -345,7 +349,7 @@ export class Scene {
     const stops = NIGHT.map((n, i) => {
       let col = mixColor(n, DAY[i], light)
       if (glow > 0) col = mixColor(col, GLOW[i], glow * 0.75)
-      if (rain) col = mixColor(col, mixColor(RAIN[i], '#7d8794', light), 0.65)
+      if (rain) col = mixColor(col, mixColor(RAIN[i], '#7d8794', light), this.input.cloudy ? 0.45 : 0.65)
       return col
     })
     const grad = g.createLinearGradient(0, 0, 0, H)
@@ -489,7 +493,7 @@ export class Scene {
     this.drawFog(dt)
 
     const fl = fireFlicker(t) * (1 - 0.55 * this.input.light)
-    const power = (1 + 0.05 * Math.min(this.input.logsToday, 6) + this.flare) * (this.overcast ? 0.85 : 1)
+    const power = (1 + 0.05 * Math.min(this.input.logsToday, 6) + this.flare) * (this.input.rain || this.input.snow ? 0.85 : 1)
     this.flare *= Math.exp(-dt / 2.5)
 
     drawTent(c, this.L.tent.x, this.L.tent.y, this.L.tent.w, this.L.tent.h, s, t, this.tentLevel)
@@ -1435,8 +1439,9 @@ export class Scene {
     if (this.input.rain) {
       this.nextThunder -= dt
       if (this.nextThunder <= 0) {
-        this.nextThunder = 150 + Math.random() * 300
-        if (Math.random() < 0.6) {
+        // 雷雨のときは多め
+        this.nextThunder = this.input.storm ? 25 + Math.random() * 60 : 150 + Math.random() * 300
+        if (Math.random() < (this.input.storm ? 0.9 : 0.6)) {
           // 「ひかえめ」のときは光らせない（音だけ）
           if (!low) this.flash = { start: this.t }
           this.cb.onThunder?.(1 + Math.random() * 2.5)

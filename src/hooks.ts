@@ -1,7 +1,8 @@
 // アプリ全体で動かしておく処理
 import { useEffect, useRef, useState } from 'react'
 import { getState, useStore } from './store/store'
-import { countInterruption, refreshSeries, tickTimer } from './store/actions'
+import { countInterruption, refreshSeries, setWeatherCache, tickTimer } from './store/actions'
+import { FETCH_EVERY_MS, fetchRealWeather } from './lib/realWeather'
 import { audio } from './audio/AudioEngine'
 import { on } from './lib/bus'
 import { todayKey } from './lib/date'
@@ -102,4 +103,40 @@ export function useToasts() {
     [],
   )
   return toasts
+}
+
+/**
+ * 本物の天気：オンのときだけ、1時間に1回 Open-Meteo から天気を取ってくる。
+ * 取れなかったときは前の結果をそのまま使う（3時間より古くなったら、天気まかせに戻る）。
+ */
+export function useRealWeather() {
+  const mode = useStore((s) => s.settings.weather)
+  const region = useStore((s) => s.settings.region)
+  const busy = useRef(false)
+  useEffect(() => {
+    if (mode !== 'real' || !region) return
+    const run = async () => {
+      if (busy.current || document.hidden || navigator.onLine === false) return
+      const c = getState().ui.weatherCache
+      if (c && c.region === region && Date.now() - Date.parse(c.at) < FETCH_EVERY_MS) return
+      busy.current = true
+      try {
+        const r = await fetchRealWeather(region)
+        // 取っているあいだにオフにされていたら、保存しない
+        if (r && getState().settings.weather === 'real' && getState().settings.region === region) setWeatherCache(r)
+      } finally {
+        busy.current = false
+      }
+    }
+    void run()
+    const iv = window.setInterval(run, 10 * 60 * 1000)
+    const onVis = () => void run()
+    document.addEventListener('visibilitychange', onVis)
+    window.addEventListener('online', onVis)
+    return () => {
+      window.clearInterval(iv)
+      document.removeEventListener('visibilitychange', onVis)
+      window.removeEventListener('online', onVis)
+    }
+  }, [mode, region])
 }

@@ -39,7 +39,9 @@ export function normalize(raw: unknown): AppData {
   }
   // 前のバージョンの表示モードを、今の形に直す
   if (merged.ui.lastMode !== 'all' && merged.ui.lastMode !== 'scene') merged.ui.lastMode = 'all'
-  if (!['auto', 'clear', 'rain', 'snow'].includes(merged.settings.weather)) merged.settings.weather = 'auto'
+  if (!['auto', 'clear', 'rain', 'snow', 'real'].includes(merged.settings.weather)) merged.settings.weather = 'auto'
+  // 都道府県が選ばれていないのに「本物の天気」になっていたら、天気まかせに戻す
+  if (merged.settings.weather === 'real' && !merged.settings.region) merged.settings.weather = 'auto'
   const okStart = ['last', 'today', 'timer', 'calendar', 'todo', 'scene']
   if (!okStart.includes(merged.settings.startMode)) merged.settings.startMode = 'last'
   return merged
