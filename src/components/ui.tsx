@@ -1,5 +1,6 @@
 // よく使う画面の部品
 import { useEffect, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { Icon } from './Icon'
 import { CategoryManager } from './CategoryManager'
 import { useStore } from '../store/store'
@@ -19,7 +20,8 @@ export function Modal({
   footer?: ReactNode
   wide?: boolean
 }) {
-  return (
+  // 画面のいちばん上（body）に出す。スクロールする枠の中で開いても、iPhone で見切れないように
+  return createPortal(
     <div className="overlay" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className={`modal ${wide ? 'wide' : ''}`} role="dialog" aria-label={title}>
         <div className="panel-head">
@@ -32,7 +34,8 @@ export function Modal({
         <div className="panel-body">{children}</div>
         {footer && <div className="modal-foot">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
