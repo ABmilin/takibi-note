@@ -1,4 +1,4 @@
-import type { AppData, Settings } from '../types'
+import type { AppData, PlaceDef, Settings } from '../types'
 import { newId } from '../lib/date'
 
 /** 種類の色の候補（落ち着いた色だけにしている） */
@@ -18,6 +18,12 @@ export const PALETTE = [
   '#d99ab8', // 桜
   '#a3927c', // 土・木
   '#8b8a99', // 石
+]
+
+/** 最初からある場所（id は変えない。今までの記録がこの id を使っているため） */
+export const DEFAULT_PLACES: PlaceDef[] = [
+  { id: 'home', name: '家', icon: 'home', outside: false },
+  { id: 'library', name: '図書館', icon: 'library', outside: true },
 ]
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -101,6 +107,7 @@ export function createInitialData(): AppData {
       { id: newId(), text: '玄関を出る' },
     ],
     reading: [],
+    places: structuredClone(DEFAULT_PLACES),
     settings: structuredClone(DEFAULT_SETTINGS),
     timer: {
       phase: 'idle',
@@ -125,6 +132,9 @@ export function createInitialData(): AppData {
       expanded: false,
       yearSummarySeen: null,
       weatherCache: null,
+      firstOne: null,
+      lastMorningDate: null,
+      lastOutside: null,
     },
   }
 }

@@ -1,4 +1,5 @@
 // 焚き火日記：1週間の記録から、焚き火が手紙を書く
+import { isOutside, outsideLabel } from './places'
 import type { AppData, DateKey } from '../types'
 import { addDays, formatMD, fromKey, isoToKey, rangeKeys, todayKey, WEEKDAYS } from './date'
 import { VISITORS } from '../config/fun'
@@ -27,7 +28,7 @@ export function fireDiary(d: AppData, weekStart: DateKey): { title: string; body
   const visits = d.game.visitLog.filter((v) => inWeek(v.date))
   const visitorNames = [...new Set(visits.map((v) => VISITORS.find((x) => x.key === v.key)?.name).filter(Boolean))] as string[]
   const tired = days.filter((k) => d.energy[k] === 1).length
-  const library = pomos.filter((x) => x.place === 'library').length
+  const library = pomos.filter((x) => isOutside(d, x.place)).length
   const memos = d.memos.filter((m) => inWeek(m.date)).length
   const habitChecks = Object.values(d.habitLog).flat().filter((k) => inWeek(k)).length
   const quietDays = days.filter((k) => !d.xp.some((e) => e.date === k)).length
@@ -43,7 +44,7 @@ export function fireDiary(d: AppData, weekStart: DateKey): { title: string; body
       const wd = WEEKDAYS[fromKey(best[0]).getDay()]
       body.push(p([`いちばんがんばったのは${wd}曜日（${best[1]}本）。あの日のぼく、すごく大きかったでしょ。`, `${wd}曜日は${best[1]}本も。ぼく、ぽかぽかだったよ。`]))
     }
-    if (library) body.push(`図書館でも${library}回がんばってた。外に出るのって、えらいよ。`)
+    if (library) body.push(`${outsideLabel(d).replace(/で$/, '')}でも${library}回がんばってた。外に出るのって、えらいよ。`)
     if (tired) body.push(p([`元気が出ない日も${tired}日あったけど、それでも来てくれてうれしかった。`, `しんどい日が${tired}日あったね。無理しないでね。`]))
   }
   if (habitChecks) body.push(`習慣のチェックは${habitChecks}回。ちょっとずつが、いちばん強い。`)

@@ -1,4 +1,5 @@
 // 開いたときに出る案内：期限切れのタスク・寝る前モード・バックアップのお知らせ・使い方ガイド
+import { FirstOnePicker } from '../fun/FirstOne'
 import { useEffect, useState } from 'react'
 import type { EnergyLevel } from '../../types'
 import { useStore } from '../../store/store'
@@ -110,6 +111,8 @@ export function BedtimeDialog({ onClose }: { onClose: () => void }) {
             <ReadingList compact />
           </div>
         </div>
+        <div className="section-title">明日の最初の1つ</div>
+        <FirstOnePicker />
       </Modal>
       {memo && <MemoForm onClose={() => setMemo(false)} placeholder="今日やったこと（1行でも）" />}
     </>
@@ -146,7 +149,7 @@ export function BackupReminder({ onClose }: { onClose: () => void }) {
 
 const GUIDE = [
   { title: 'Takibi Note へようこそ', body: '星空と焚き火を眺めながら使う手帳です。iPhoneを横にして、立てかけて使うのがおすすめ。データはこの端末の中にだけ保存されます。' },
-  { title: '今日の1つ', body: '「今日」で元気度と場所（家／図書館）を選ぶと、合ったタスクが1つだけ出てきます。元気が低い日は、軽いタスクだけ。' },
+  { title: '今日の1つ', body: '「今日」で元気度と場所（家・図書館など）を選ぶと、合ったタスクが1つだけ出てきます。元気が低い日は、軽いタスクだけ。' },
   { title: 'カレンダーにぜんぶ残る', body: '予定・ToDo・メモ・元気度・ポモドーロが、カレンダーにまとめて残ります。「表示」で出すものを切り替えられます。' },
   { title: '景色が育つ', body: 'ポモドーロやタスクでXPがたまると、テントのまわりに道具やライト、星が少しずつ増えていきます。休んでも減ることはありません。' },
   { title: '景色にさわる', body: '焚き火・テント・空・月・川などにさわると、ちょっとした反応があります。流れ星が流れているあいだにタップすると、お願いごとができます。' },

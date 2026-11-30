@@ -4,7 +4,19 @@ export type ID = string
 /** 'YYYY-MM-DD' 形式の日付（ローカル時刻） */
 export type DateKey = string
 
-export type Place = 'home' | 'library'
+/** 場所の id。'home'（家）と 'library'（図書館）は最初からある。ほかは自分で追加できる */
+export type Place = string
+/** タスクの場所：どこの場所でもできるとき */
+export const ANY_PLACE = 'any'
+
+export interface PlaceDef {
+  id: Place
+  name: string
+  /** アイコンの名前（components/Icon.tsx） */
+  icon: string
+  /** 外の場所（ポモドーロとタスクの XP が 1.5倍） */
+  outside: boolean
+}
 export type Weight = 'light' | 'heavy'
 /** 1 = 低い, 2 = ふつう, 3 = 高い */
 export type EnergyLevel = 1 | 2 | 3
@@ -336,6 +348,8 @@ export interface AppData {
   game: GameState
   outingSteps: OutingStep[]
   reading: ReadingItem[]
+  /** 場所の一覧（並んでいる順に表示する） */
+  places: PlaceDef[]
   settings: Settings
   timer: TimerState
   ui: {
@@ -353,5 +367,11 @@ export interface AppData {
     yearSummarySeen: string | null
     /** 本物の天気の、最後に取ってきた結果 */
     weatherCache: RealWeatherCache | null
+    /** 寝る前に決めた「明日の最初の1つ」（date の日の朝に出す） */
+    firstOne: { date: DateKey; taskId: ID } | null
+    /** おはようの演出をした日 */
+    lastMorningDate: DateKey | null
+    /** 最後にいた「外の場所」（出かける準備のあとにこの場所にする） */
+    lastOutside: Place | null
   }
 }

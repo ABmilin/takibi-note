@@ -33,6 +33,15 @@ export function normalize(raw: unknown): AppData {
     if (Array.isArray(r.categories)) merged.categories = r.categories
     if (Array.isArray(r.outingSteps)) merged.outingSteps = r.outingSteps
   }
+  // 場所：家と図書館は必ずあるようにする（前のバージョンのデータには places がない）
+  const places = (Array.isArray(merged.places) ? merged.places : []).filter((p) => p && typeof p.id === 'string' && typeof p.name === 'string')
+  for (const def of createInitialData().places) if (!places.some((p) => p.id === def.id)) places.splice(def.id === 'home' ? 0 : 1, 0, def)
+  merged.places = places
+  const ids = new Set(places.map((p) => p.id))
+  // 消えた場所を指しているものは直す（タスク → どこでも、今いる場所 → 家）
+  for (const t of merged.tasks) if (t.place !== 'any' && !ids.has(t.place)) t.place = 'any'
+  for (const t of merged.taskSeries) if (t.place !== 'any' && !ids.has(t.place)) t.place = 'any'
+  if (!ids.has(merged.ui.place)) merged.ui.place = 'home'
   // 前のバージョンの釣りの記録（回数だけ）を、今の形（回数と最大サイズ）に直す
   for (const [k, v] of Object.entries(merged.game.fish as Record<string, unknown>)) {
     if (typeof v === 'number') merged.game.fish[k] = { count: v, max: 0 }

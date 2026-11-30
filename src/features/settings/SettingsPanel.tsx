@@ -13,6 +13,7 @@ import { OutingModal } from '../today/OutingModal'
 import { FIRE_COLORS } from '../../config/fireColors'
 import { progress } from '../../lib/game'
 import { RealWeatherSetup, RealWeatherStatus } from './RealWeather'
+import { PlaceManager } from './PlaceManager'
 
 const MIX_LABELS: { key: keyof SoundMix; label: string }[] = [
   { key: 'fire', label: '薪の音' },
@@ -161,6 +162,9 @@ export function SettingsPanel() {
           <input type="checkbox" checked={st.sound.thunder} onChange={(e) => updateSettings((s) => (s.sound.thunder = e.target.checked))} />
           雨の日に、遠くの雷の音を鳴らす（ときどき・急に鳴ることがあります）
         </label>
+
+        <div className="section-title">場所</div>
+        <PlaceManager />
 
         <div className="section-title">景色</div>
         <Field label="天気">
@@ -315,7 +319,7 @@ export function SettingsPanel() {
           使い方ガイドをもう一度見る
         </button>
         <div className="small faint" style={{ marginTop: 12 }}>
-          Takibi Note v0.3.0 ・{' '}
+          Takibi Note v0.4.0 ・{' '}
           <a href="./licenses.md" target="_blank" rel="noopener" style={{ color: 'inherit' }}>
             使っている部品のライセンス
           </a>

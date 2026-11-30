@@ -67,7 +67,7 @@ export function YearSummary({ year, onClose }: { year: string; onClose: () => vo
         <Stat big={hoursText(st.minutes)} label="集中した時間" />
         <Stat big={st.bestMonth ? `${st.bestMonth.month}月` : '—'} label="いちばんがんばった月" />
         <Stat big={st.bestDay ? `${st.bestDay.count}回` : '—'} label={st.bestDay ? `いちばんの日（${formatMD(st.bestDay.date)}）` : 'いちばんの日'} />
-        <Stat big={`${st.library}回`} label="図書館で" />
+        <Stat big={`${st.library}回`} label={st.libraryLabel} />
       </div>
     </div>,
     <div key="2" className="ys-slide">

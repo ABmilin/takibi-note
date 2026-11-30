@@ -99,7 +99,10 @@ The tasks and events in the screenshots are sample data.
 ### Today
 
 - **Greeting**: changes with the time of day
-- Choose your **energy level** (low, normal, high) and **where you are** (home or library), and it picks **one task to do now** from today's list
+- **The first thing you picked last night**: the "first thing for tomorrow" you chose at bedtime shows at the top in the morning, ready to start as a Pomodoro
+- Choose your **energy level** (low, normal, high) and **where you are** (home, library, …), and it picks **one task to do now** from today's list
+  - You can add places in Settings → Places (up to 8). The first three appear as same-size buttons; with four or more, you see two plus **"ほか ▾" (More)**, which opens a sheet of large buttons
+  - Tasks set to **"Anywhere"** are suggested wherever you are
   - On low-energy days, it only suggests light tasks
   - "Pick another" shows a different candidate
   - Start it right away with a Pomodoro, or mark it done
@@ -122,12 +125,12 @@ The tasks and events in the screenshots are sample data.
 - **Locking the screen doesn't throw it off**: the timer remembers when it ends, so the time left is correct when you come back
 - **Keeps the screen on** while you work (can be turned off)
 - Plays an **end sound** (bell, chime, wood or glass)
-- Working at the library earns more XP
+- Working at an "outside place" such as the library earns more XP
 
 ### To-do
 
 - Tabs for **Today, This week, Not done and Done**
-- Each task can have a **category** (with a color), **effort** (light or heavy), **place** (home or library), a **linked goal** and a note
+- Each task can have a **category** (with a color), **effort** (light or heavy), **place** (anywhere, home, library or a place you added), a **linked goal** and a note
 - **Repeating tasks**: daily, weekly (choose the weekdays) or monthly, with an optional end date
 - **Split into steps (subtasks)**: break a heavy task into small steps like "decide the headings" or "make one figure" (up to 10)
   - In the list, only a small "1/3" appears under the task name. The steps open only when you tap it
@@ -175,7 +178,7 @@ The tasks and events in the screenshots are sample data.
 ### Review
 
 - Browse week by week
-- **Campfire diary**: the campfire writes you a letter about your week (Pomodoros, finished to-dos, library visits, visiting animals and more)
+- **Campfire diary**: the campfire writes you a letter about your week (Pomodoros, finished to-dos, sessions at outside places such as the library, visiting animals and more)
 - **Energy levels** over the week
 - **Time spent per category**
 - **Activity grass**: the past 20 weeks of activity, shaded by amount
@@ -186,6 +189,7 @@ The tasks and events in the screenshots are sample data.
 
 - **Search**: find to-dos, events, notes, goals and your reading list by part of a word. Tap a result to open it
 - **Bedtime**: a wind-down screen that appears after the time you set. Record today's energy level and what you did, and look at your reading list
+  - **First thing for tomorrow**: pick one of tomorrow's to-dos or write a new one (optional). It shows at the top of Today the next morning
 - **Guide**: an introduction shown the first time you open the app (you can see it again from Settings)
 - **Backup reminder**: lets you know when you haven't backed up for a while
 
@@ -219,6 +223,7 @@ The tasks and events in the screenshots are sample data.
 
 ### Extras
 
+- **Good-morning greeting**: the first time you open the app in the morning (4:00–11:00), the campfire flares up and says good morning, and tells you the first thing you picked last night. The omikuji comes after that
 - **Morning omikuji**: a perk for early risers. Open the app between 5:00 and 10:00 to draw a fortune (once a day)
   - You get a fortune (from great luck to bad luck) with a short message, a lucky camp meal, a lucky item and a tip for the day
   - After 10:00, you can't draw that day's fortune anymore
@@ -245,6 +250,9 @@ The tasks and events in the screenshots are sample data.
 - Pomodoro lengths, clock style, font size, animation (normal / reduced)
 - Keep screen on, which screen to open at launch, bedtime reminder time
 - Sound (ambient, master volume, mix, end sound, thunder), weather (prefecture for real weather), birthday, names for the campfire and the cat, flame color
+- **Places**: add, rename, change the icon, reorder and delete (up to 8). Each place can be marked as an "outside place" (1.5× XP)
+  - Home and library can't be deleted (you can rename them and change their icons)
+  - Deleting a place turns its to-dos into "Anywhere"; past Pomodoro records are kept
 - Manage categories, edit the steps for getting ready to go out
 - **Export backup / Restore from backup** (a JSON file; on iPhone, use "Save to Files")
 - A list of the open-source licenses used in the app
@@ -266,7 +274,7 @@ You earn XP for what you do, and the campsite grows. The numbers can be changed 
 | Finish all steps for going out (once per day) | 10 |
 | Fulfill a visitor request (easy / normal / a bit of a push) | 3 / 6 / 10 |
 
-- Working at the **library** gives **1.5×** XP for Pomodoros and tasks
+- Working at an **outside place** (the library, or any place you mark as "outside" in Settings) gives **1.5×** XP for Pomodoros and tasks. "Anywhere" tasks use the place you are at
 - On **low-energy days**, tasks give **1.5×** XP (credit for pushing through a tough day)
 - With a "typical day" (3 Pomodoros, 2 light tasks, 1 heavy task, 1 note), something new appears every 2 days at first and every 3 days toward the end, so everything is unlocked in about six months
 - You can check the calculated values in the app under Camp → XP table

@@ -2,6 +2,7 @@
 import type { AppData } from '../types'
 import { isoToKey } from './date'
 import { progress } from './game'
+import { isOutside, outsideLabel } from './places'
 import { UNLOCKS } from '../config/unlocks'
 import { FISH, MEALS, VISITORS, type MealRarity } from '../config/fun'
 
@@ -25,6 +26,8 @@ export interface YearStats {
   bestMonth: { month: number; minutes: number } | null
   bestDay: { date: string; count: number } | null
   library: number
+  /** 「図書館で」（外の場所が図書館だけのとき）または「外の場所で」 */
+  libraryLabel: string
   tasksDone: number
   heavyDone: number
   allDoneDays: number
@@ -92,7 +95,8 @@ export function yearStats(d: AppData, year: string): YearStats {
     minutes,
     bestMonth: bm ? { month: Number(bm[0]), minutes: bm[1] } : null,
     bestDay: bd ? { date: bd[0], count: bd[1] } : null,
-    library: pomos.filter((x) => x.place === 'library').length,
+    library: pomos.filter((x) => isOutside(d, x.place)).length,
+    libraryLabel: outsideLabel(d),
     tasksDone: done.length,
     heavyDone: done.filter((t) => t.weight === 'heavy').length,
     allDoneDays: d.game.allDoneDates.filter(inY).length,

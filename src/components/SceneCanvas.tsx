@@ -6,9 +6,10 @@ import { progress } from '../lib/game'
 import { isoToKey, todayKey } from '../lib/date'
 import { daylight, meteorShowerToday, moonAge, moonPhase, moonPhaseName, seasonEvent, seasonOf } from '../lib/sky'
 import { currentWeather } from '../lib/realWeather'
+import { isOutside } from '../lib/places'
 import { FINDS, MARSHMALLOWS } from '../config/fun'
 import { FIRE_COLORS } from '../config/fireColors'
-import { afterWorkLine, birthdayLine, burnLine, fishLaterLine, goalLine, idleLine, rainbowLine, snowLine, tappedLine, unlockLine, visitorArriveLine, wishLine, type TalkContext } from '../config/fireTalk'
+import { afterWorkLine, birthdayLine, burnLine, morningLine, fishLaterLine, goalLine, idleLine, rainbowLine, snowLine, tappedLine, unlockLine, visitorArriveLine, wishLine, type TalkContext } from '../config/fireTalk'
 import { streak } from '../lib/game'
 import { startOfWeek } from '../lib/date'
 import { seeded } from '../scene/util'
@@ -57,6 +58,7 @@ function pickFireLine(kind: 'idle' | 'tap' | 'afterWork' | 'fishLater'): string 
     event: seasonEvent(now, d.settings.birthday),
     energy: d.energy[today],
     library: d.ui.place === 'library',
+    outside: d.ui.place !== 'library' && isOutside(d, d.ui.place),
     onBreak: d.timer.phase === 'short' || d.timer.phase === 'long',
     logsToday: d.pomodoros.filter((x) => isoToKey(x.end) === today).length,
     pomosWeek: d.pomodoros.filter((x) => isoToKey(x.end) >= wk).length,
@@ -210,6 +212,14 @@ export function SceneCanvas({ edit, onEditDone, onWish }: { edit: EditState; onE
         window.setTimeout(() => scene.sayFire(goalLine(e.title)), 800)
       }
       if (e.type === 'wish-done') scene.sayFire(wishLine())
+      if (e.type === 'morning') {
+        scene.morningFlare()
+        audio.burn()
+        const d = getState()
+        const f = d.ui.firstOne
+        const t = f && f.date === todayKey() ? d.tasks.find((x) => x.id === f.taskId && !x.done) : undefined
+        window.setTimeout(() => scene.sayFire(morningLine(t?.title ?? null)), 1300)
+      }
       if (e.type === 'burn') {
         scene.burnPaper()
         window.setTimeout(() => scene.sayFire(burnLine()), 2300)

@@ -501,3 +501,19 @@ button:focus-visible { outline: 2px solid rgba(232, 149, 90, 0.6); outline-offse
 .ys-big { font-size: 1.45em; font-weight: 700; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ys-image { display: block; max-width: 100%; max-height: calc(100dvh - 190px); width: auto; margin: 0 auto; border-radius: var(--radius-sm); border: 1px solid var(--line); }
 .ys-fire { margin-top: 12px; color: var(--lantern); }
+
+/* ---------- 場所 ---------- */
+.seg.wrap { display: flex; flex-wrap: wrap; }
+.place-sheet { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.place-sheet .btn { min-height: 48px; justify-content: flex-start; gap: 8px; }
+.place-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.place-row .input { flex: 1; min-width: 120px; }
+.icon-choices { display: flex; gap: 4px; flex-wrap: wrap; }
+.icon-choices button { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--text-sub); padding: 0; }
+.icon-choices button.on { border-color: var(--ember); color: var(--text); background: var(--ember-soft); }
+
+/* ---------- 明日の最初の1つ ---------- */
+.first-one-card { padding: 10px 12px; border-radius: var(--radius); border: 1.5px solid var(--lantern); background: rgba(231, 194, 122, 0.08); margin-bottom: 10px; }
+.first-one-card.done { border-style: dashed; opacity: 0.85; }
+.choice-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.choice-list .btn.on { background: var(--ember-soft); border-color: var(--ember); color: var(--text); }

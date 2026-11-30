@@ -389,7 +389,7 @@ function XpTable({ onClose, current }: { onClose: () => void; current: number })
         <span className="chip">メモ +{XP.memo}（1日{XP.memoDailyLimit}つまで）</span>
         <span className="chip">全部達成 +{XP.allDoneBonus}</span>
         <span className="chip">出かける +{XP.outing}</span>
-        <span className="chip">図書館 ×{XP.libraryMultiplier}</span>
+        <span className="chip">外の場所（図書館など） ×{XP.libraryMultiplier}</span>
         <span className="chip">元気が低い日のタスク ×{XP.tiredMultiplier}</span>
       </div>
       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82em' }}>

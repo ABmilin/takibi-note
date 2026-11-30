@@ -17,6 +17,8 @@ export interface TalkContext {
   event: string | null
   energy: 1 | 2 | 3 | undefined
   library: boolean
+  /** 図書館以外の外の場所にいる */
+  outside: boolean
   onBreak: boolean
   /** 今日くべた薪（ポモドーロ）の数 */
   logsToday: number
@@ -163,6 +165,9 @@ function tierOf(level: number): 1 | 2 | 3 | 4 {
   return level <= 10 ? 1 : level <= 30 ? 2 : level <= 50 ? 3 : 4
 }
 
+/** 図書館以外の、外の場所にいるとき */
+const OUTSIDE_LINE = ['外の空気、どうだった？', 'いつもと違う場所、新鮮だね', 'おでかけ先でもがんばってて、えらい', '外でも、ぼくはここで燃えてるよ']
+
 /** 本物の天気（気温）や雪に合わせたひとこと */
 const WEATHER_LINE = {
   cold: ['今日は冷えるね。もっと火に近づいて', '手、かじかんでない？', 'あったかい飲み物でもどう？', '外は寒いけど、ここはあったかいよ', '寒い日は、薪がよく燃える気がする'],
@@ -189,6 +194,7 @@ export function idleLine(c: TalkContext): string {
   if (c.energy === 1) pool.push(...SITUATION.tired, ...SITUATION.tired)
   if (c.energy === 3) pool.push(...SITUATION.energetic)
   if (c.library) pool.push(...SITUATION.library)
+  if (c.outside) pool.push(...OUTSIDE_LINE)
   if (c.onBreak) pool.push(...SITUATION.onBreak, ...SITUATION.onBreak)
   if (c.event && c.event in SITUATION) for (let i = 0; i < 3; i++) pool.push(...SITUATION[c.event as keyof typeof SITUATION])
   if (c.visitor && VISITOR_LINE[c.visitor]) pool.push(...VISITOR_LINE[c.visitor])
@@ -246,6 +252,12 @@ export const requestDoneLine = (name: string) => pick([`${name}、すごくう�
 // ---------------- 天気 ----------------
 export const rainbowLine = () => pick(['虹だ！', '雨上がりの虹、いいね'])
 export const snowLine = () => pick(['雪だ。火のそばにおいで', 'しんしん降ってるね'])
+
+// ---------------- おはよう ----------------
+export function morningLine(first: string | null): string {
+  if (first) return pick([`おはよう。今日の最初の1つは「${first}」だよ`, `おはよう！昨日のきみが「${first}」からって言ってたよ`, `朝だ。まずは「${first}」から、だったね`])
+  return pick(['おはよう。今日もよろしくね', 'おはよう！火、つけといたよ', '朝だね。ゆっくりでいいよ'])
+}
 
 // ---------------- 1年のまとめ ----------------
 export const yearLine = () => pick(['今年もいっぱい薪をくべてくれたね', 'また来年も、ここで待ってるよ', '1年、おつかれさま'])

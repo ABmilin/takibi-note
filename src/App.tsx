@@ -26,7 +26,8 @@ import { OmikujiDialog } from './features/fun/Omikuji'
 import { BurnDialog } from './features/fun/BurnDialog'
 import { YearSummary } from './features/fun/YearSummary'
 import { summaryYear } from './lib/yearSummary'
-import { isOmikujiTime } from './store/actions'
+import { isOmikujiTime, markMorning } from './store/actions'
+import { emit } from './lib/bus'
 import { todayKey } from './lib/date'
 import { meteorShowerToday, moonPhaseName } from './lib/sky'
 
@@ -77,7 +78,15 @@ export function App() {
   const [burn, setBurn] = useState(false)
   // 朝のおみくじ：朝の時間に開いて、まだ引いていなければ出す（「あとで」を押したら、この起動中はもう出さない）
   const omikujiDue = () => isOmikujiTime() && !getState().game.omikuji[todayKey()]
-  const [omikuji, setOmikuji] = useState<boolean>(omikujiDue)
+  // おはようの演出：朝（4時〜11時）に、その日はじめて開いたとき。おみくじはそのあとに出す
+  const greetDue = () => {
+    const s = getState()
+    const h = new Date().getHours()
+    return s.ui.onboarded && h >= 4 && h < 11 && s.ui.lastMorningDate !== todayKey()
+  }
+  const [omikuji, setOmikuji] = useState<boolean>(() => !greetDue() && omikujiDue())
+  // おはようの演出中（約3.5秒）は、ほかの画面（期限切れ・おみくじなど）を出さずに焚き火を見せる
+  const [greeting, setGreeting] = useState<boolean>(greetDue)
   const [omikujiLater, setOmikujiLater] = useState(false)
   // 1年のまとめ：12月25日〜1月7日に、まだ見ていなければ出す
   const [summary, setSummary] = useState<string | null>(() => {
@@ -111,8 +120,20 @@ export function App() {
   // 開いたまま朝になったときや、朝にアプリへ戻ってきたときにも、おみくじを出す
   useEffect(() => {
     const check = () => {
-      if (!document.hidden && !omikujiLater && omikujiDue()) setOmikuji(true)
+      if (document.hidden) return
+      if (greetDue()) {
+        markMorning(todayKey())
+        setGreeting(true)
+        window.setTimeout(() => emit({ type: 'morning' }), 700)
+        window.setTimeout(() => {
+          setGreeting(false)
+          if (!omikujiLater && omikujiDue()) setOmikuji(true)
+        }, 3600)
+        return
+      }
+      if (!omikujiLater && omikujiDue()) setOmikuji(true)
     }
+    check()
     const iv = window.setInterval(check, 60000)
     document.addEventListener('visibilitychange', check)
     return () => {
@@ -209,8 +230,8 @@ export function App() {
       {wish && <WishDialog onClose={() => setWish(false)} />}
       {burn && <BurnDialog onClose={() => setBurn(false)} />}
       {!ui.onboarded && <Onboarding />}
-      {ui.onboarded && overdue && <OverdueDialog onClose={() => setOverdue(false)} />}
-      {ui.onboarded && !overdue && omikuji && (
+      {ui.onboarded && !greeting && overdue && <OverdueDialog onClose={() => setOverdue(false)} />}
+      {ui.onboarded && !greeting && !overdue && omikuji && (
         <OmikujiDialog
           onClose={() => {
             setOmikuji(false)
@@ -218,9 +239,9 @@ export function App() {
           }}
         />
       )}
-      {ui.onboarded && !overdue && !omikuji && summary && <YearSummary year={summary} onClose={() => setSummary(null)} />}
-      {ui.onboarded && !overdue && !omikuji && !summary && bedtime && <BedtimeDialog onClose={() => setBedtime(false)} />}
-      {ui.onboarded && !overdue && !omikuji && !summary && !bedtime && backupNote && <BackupReminder onClose={() => setBackupNote(false)} />}
+      {ui.onboarded && !greeting && !overdue && !omikuji && summary && <YearSummary year={summary} onClose={() => setSummary(null)} />}
+      {ui.onboarded && !greeting && !overdue && !omikuji && !summary && bedtime && <BedtimeDialog onClose={() => setBedtime(false)} />}
+      {ui.onboarded && !greeting && !overdue && !omikuji && !summary && !bedtime && backupNote && <BackupReminder onClose={() => setBackupNote(false)} />}
       <div className="toasts">
         {toasts.map((t) => (
           <div key={t.id} className="toast">

@@ -7,6 +7,7 @@ import { categoryColor } from '../../components/ui'
 import { addDays, formatMD, fromKey, isoToKey, rangeKeys, startOfWeek, todayKey, WEEKDAYS } from '../../lib/date'
 import { fireDiary } from '../../lib/diary'
 import { summaryYear } from '../../lib/yearSummary'
+import { isOutside, outsideLabel } from '../../lib/places'
 
 export function ReviewPanel({ onYearSummary }: { onYearSummary: (year: string) => void }) {
   const d = useStore((s) => s)
@@ -26,7 +27,7 @@ export function ReviewPanel({ onYearSummary }: { onYearSummary: (year: string) =
     const done = d.tasks.filter((t) => t.done && t.doneAt && inWeek(isoToKey(t.doneAt))).length
     const xp = d.xp.filter((e) => inWeek(e.date)).reduce((s, e) => s + e.amount, 0)
     const memos = d.memos.filter((m) => inWeek(m.date)).length
-    const library = pomos.filter((p) => p.place === 'library').length
+    const library = pomos.filter((p) => isOutside(d, p.place)).length
     return { pomos: pomos.length, minutes, byCat: [...byCat.entries()].sort((a, b) => b[1] - a[1]), interrupts, done, xp, memos, library }
   }, [d, ws, we])
 
@@ -90,7 +91,7 @@ export function ReviewPanel({ onYearSummary }: { onYearSummary: (year: string) =
           ))}
         </div>
         <div className="small muted" style={{ marginTop: 6 }}>
-          図書館で {stats.library}回 ・ メモ {stats.memos}つ ・ 作業中にアプリを離れた回数 {stats.interrupts}回
+          {outsideLabel(d)} {stats.library}回 ・ メモ {stats.memos}つ ・ 作業中にアプリを離れた回数 {stats.interrupts}回
         </div>
 
         <div className="section-title">元気度</div>

@@ -35,6 +35,8 @@ import { LUCKY_ADVICE, LUCKY_ITEMS, OMIKUJI_HOURS, OMIKUJI_RANKS } from '../conf
 import { REQUEST_CHANCE, REQUEST_XP, REQUESTS, TIER_WEIGHTS } from '../config/requests'
 import { habitsDueOn, requestOn, requestProgress } from '../lib/requests'
 import { omikujiLine, requestDoneLine, requestOfferLine } from '../config/fireTalk'
+import { isOutside, MAX_PLACES } from '../lib/places'
+import { ANY_PLACE, type PlaceDef } from '../types'
 
 const now = () => new Date().toISOString()
 
@@ -145,15 +147,19 @@ export function refreshSeries() {
   act(generateSeriesTasks)
 }
 
-export function addTask(input: TaskInput, repeat?: RepeatRule) {
+/** タスクを追加する。繰り返しでないときは、作ったタスクの id を返す */
+export function addTask(input: TaskInput, repeat?: RepeatRule): ID | null {
+  let id: ID | null = null
   act((d) => {
     if (repeat) {
       d.taskSeries.push({ id: newId(), ...input, startDate: input.date, rule: repeat, generatedUntil: addDays(input.date, -1) })
       generateSeriesTasks(d)
     } else {
-      d.tasks.push({ id: newId(), ...input, done: false, createdAt: now() })
+      id = newId()
+      d.tasks.push({ id, ...input, done: false, createdAt: now() })
     }
   })
+  return id
 }
 
 /** applyToSeries: 繰り返しの、まだ終わっていない今後の分にも反映する */
@@ -217,7 +223,8 @@ export function toggleStep(taskId: ID, stepId: ID) {
 
 function taskXp(d: AppData, t: Task): number {
   let xp = t.weight === 'heavy' ? XP.taskHeavy : XP.taskLight
-  if (t.place === 'library') xp *= XP.libraryMultiplier
+  // 外の場所のタスク（「どこでも」なら、今いる場所）で 1.5倍
+  if (isOutside(d, t.place === ANY_PLACE ? d.ui.place : t.place)) xp *= XP.libraryMultiplier
   if (d.energy[todayKey()] === 1) xp *= XP.tiredMultiplier
   return xp
 }
@@ -445,7 +452,7 @@ function completeWork(d: AppData, minutes: number, endMs: number) {
   }
   d.pomodoros.push(session)
   let xp = (XP.pomodoroPer25min * minutes) / 25
-  if (session.place === 'library') xp *= XP.libraryMultiplier
+  if (isOutside(d, session.place)) xp *= XP.libraryMultiplier
   addXp(d, xp, `pomo:${session.id}`, isoToKey(session.end))
   if (meteorShowerToday(new Date(endMs))) d.game.seenRare.shower = now()
   if (currentWeather(d, new Date(endMs)).weather === 'snow' && daylight(new Date(endMs)).light < 0.3) d.game.seenRare.snowPomo = now()
@@ -511,7 +518,9 @@ export function setOutingSteps(steps: { id: ID; text: string }[]) {
 export function completeOuting() {
   act((d) => {
     const today = todayKey()
-    d.ui.place = 'library'
+    // 出かけたら、最後に使った外の場所にする（はじめは図書館）
+    const last = d.ui.lastOutside && d.places.some((p) => p.id === d.ui.lastOutside && p.outside) ? d.ui.lastOutside : null
+    d.ui.place = last ?? d.places.find((p) => p.outside)?.id ?? 'library'
     if (!d.game.outingDates.includes(today)) {
       d.game.outingDates.push(today)
       addXp(d, XP.outing, `outing:${today}`)
@@ -835,6 +844,53 @@ export function setPanel(panel: PanelId) {
 export function setPlace(place: Place) {
   update((d) => {
     d.ui.place = place
+    if (d.places.find((p) => p.id === place)?.outside) d.ui.lastOutside = place
+  })
+}
+
+// ---------------- 場所の管理 ----------------
+export function addPlace(name: string, icon: string, outside: boolean) {
+  update((d) => {
+    if (d.places.length >= MAX_PLACES) return
+    d.places.push({ id: newId(), name, icon, outside })
+  })
+}
+export function updatePlace(id: Place, patch: Partial<Omit<PlaceDef, 'id'>>) {
+  update((d) => {
+    const p = d.places.find((x) => x.id === id)
+    if (p) Object.assign(p, patch)
+  })
+}
+/** 並べかえ（dir = -1 で上へ、1 で下へ） */
+export function movePlace(id: Place, dir: -1 | 1) {
+  update((d) => {
+    const i = d.places.findIndex((x) => x.id === id)
+    const j = i + dir
+    if (i < 0 || j < 0 || j >= d.places.length) return
+    ;[d.places[i], d.places[j]] = [d.places[j], d.places[i]]
+  })
+}
+/** 場所を消す。家と図書館は消せない。その場所のタスクは「どこでも」になる。過去のポモドーロの記録はそのまま */
+export function deletePlace(id: Place) {
+  if (id === 'home' || id === 'library') return
+  update((d) => {
+    d.places = d.places.filter((x) => x.id !== id)
+    for (const t of d.tasks) if (t.place === id) t.place = ANY_PLACE
+    for (const t of d.taskSeries) if (t.place === id) t.place = ANY_PLACE
+    if (d.ui.place === id) d.ui.place = 'home'
+    if (d.ui.lastOutside === id) d.ui.lastOutside = null
+  })
+}
+
+// ---------------- 明日の最初の1つ・おはよう ----------------
+export function setFirstOne(date: DateKey, taskId: ID | null) {
+  update((d) => {
+    d.ui.firstOne = taskId ? { date, taskId } : null
+  })
+}
+export function markMorning(date: DateKey) {
+  update((d) => {
+    d.ui.lastMorningDate = date
   })
 }
 export function setUi(patch: Partial<AppData['ui']>) {

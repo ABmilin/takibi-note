@@ -2,7 +2,7 @@
 // 役割：アプリのファイルを iPhone に保存して、オフラインでも開けるようにする。
 // 自分のサイト（同じオリジン）のファイルだけを扱い、外部には一切通信しない。
 
-const CACHE = 'takibi-note-v4'
+const CACHE = 'takibi-note-v5'
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-64.png']
 
 self.addEventListener('install', (event) => {

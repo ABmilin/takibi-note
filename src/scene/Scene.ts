@@ -1463,6 +1463,14 @@ export class Scene {
     c.fillRect(0, 0, this.L.W, this.L.H)
   }
 
+  /** おはよう：焚き火がぱっと燃え上がる */
+  morningFlare() {
+    const { s, fire } = this.L
+    this.flare = Math.max(this.flare, 1.3)
+    for (let i = 0; i < 56; i++) this.embers.push(spawnEmber(fire.x, fire.y, s, true))
+    for (let i = 0; i < 5; i++) this.sparkles.push({ x: fire.x + (Math.random() - 0.5) * 80 * s, y: fire.y - (40 + Math.random() * 70) * s, start: this.t + i * 0.15 })
+  }
+
   // ---------- 燃やしたいことを燃やす ----------
   /** 紙を1枚、焚き火に投げ入れる（何が書いてあったかは、ここには来ない） */
   burnPaper() {

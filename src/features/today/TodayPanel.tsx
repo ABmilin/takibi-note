@@ -15,11 +15,16 @@ import { diffDays } from '../../lib/date'
 import { isOmikujiTime } from '../../store/actions'
 import { OmikujiCard } from '../fun/Omikuji'
 import { RequestCard } from '../fun/RequestCard'
+import { PlacePicker } from '../../components/PlacePicker'
+import { FirstOneCard } from '../fun/FirstOne'
+import { isOutside } from '../../lib/places'
+import { ANY_PLACE } from '../../types'
 
 /** 元気度に合わせて、タスクの並び順を決める */
-export function recommend(tasks: Task[], energy: EnergyLevel | undefined, place: 'home' | 'library'): Task[] {
+export function recommend(tasks: Task[], energy: EnergyLevel | undefined, place: string): Task[] {
   const today = todayKey()
-  const c = tasks.filter((t) => !t.done && t.date <= today && t.place === place)
+  // その場所のタスクと、「どこでも」のタスク
+  const c = tasks.filter((t) => !t.done && t.date <= today && (t.place === place || t.place === ANY_PLACE))
   const light = c.filter((t) => t.weight === 'light')
   const heavy = c.filter((t) => t.weight === 'heavy')
   if (energy === 1) return light // 元気が低い日は軽いものだけ
@@ -72,6 +77,7 @@ export function TodayPanel({ onOpenTimer, onBurn, onOmikuji }: { onOpenTimer: ()
         </span>
       </div>
       <div className="panel-body">
+        <FirstOneCard onOpenTimer={onOpenTimer} />
         <div className="small muted" style={{ marginBottom: 8 }}>
           {greeting}。今の元気と、いる場所を選んでね。
         </div>
@@ -92,16 +98,12 @@ export function TodayPanel({ onOpenTimer, onBurn, onOmikuji }: { onOpenTimer: ()
               ),
             }))}
           />
-          <Seg
+          <PlacePicker
             value={place}
             onChange={(v) => {
               setPlace(v)
               setSkip(0)
             }}
-            options={[
-              { value: 'home', label: <><Icon name="home" size={15} />家</> },
-              { value: 'library', label: <><Icon name="library" size={15} />図書館</> },
-            ]}
           />
         </div>
 
@@ -162,7 +164,7 @@ export function TodayPanel({ onOpenTimer, onBurn, onOmikuji }: { onOpenTimer: ()
             <Icon name="memo" size={15} />
             今日やったことを書く
           </button>
-          {place === 'home' && (
+          {!isOutside(d, place) && (
             <button className="btn small" onClick={() => setOuting(true)}>
               <Icon name="walk" size={15} />
               出かける準備

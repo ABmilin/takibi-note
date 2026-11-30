@@ -6,6 +6,7 @@ import { RepeatEditor } from '../../components/RepeatEditor'
 import { addTask, deleteTask, updateTask } from '../../store/actions'
 import { fromKey, newId, todayKey } from '../../lib/date'
 import { Icon } from '../../components/Icon'
+import { PlaceChoices } from '../../components/PlacePicker'
 
 const MAX_STEPS = 10
 import { describeRule } from '../../lib/repeat'
@@ -86,13 +87,13 @@ export function TaskForm({ task, defaultDate, defaultGoal, onClose }: { task?: T
               ))}
             </select>
           </Field>
-          <Field label="場所">
-            <Seg value={place} onChange={setPlace} options={[{ value: 'home', label: '家' }, { value: 'library', label: '図書館' }]} />
-          </Field>
           <Field label="重さ">
             <Seg value={weight} onChange={setWeight} options={[{ value: 'light', label: '軽い' }, { value: 'heavy', label: '重い' }]} />
           </Field>
         </div>
+        <Field label="場所（「どこでも」なら、どの場所でもおすすめに出ます）">
+          <PlaceChoices value={place} onChange={setPlace} />
+        </Field>
         <Field label="種類">
           <CategorySelect value={categoryId} onChange={setCategoryId} />
         </Field>

@@ -5,9 +5,11 @@ import { CategoryChip, categoryColor } from '../../components/ui'
 import { useStore } from '../../store/store'
 import { toggleStep, toggleTask } from '../../store/actions'
 import { formatMD, todayKey } from '../../lib/date'
+import { placeIcon, placeName } from '../../lib/places'
 
 export function TaskItem({ task, onEdit, showDate }: { task: Task; onEdit: () => void; showDate?: boolean }) {
   const cats = useStore((s) => s.categories)
+  const all = useStore((s) => s)
   const goal = useStore((s) => s.goals.find((g) => g.id === task.goalId))
   const [open, setOpen] = useState(false)
   const overdue = !task.done && task.date < todayKey()
@@ -38,8 +40,8 @@ export function TaskItem({ task, onEdit, showDate }: { task: Task; onEdit: () =>
           )}
           {(showDate || overdue) && <span className="chip" style={overdue ? { color: 'var(--danger)' } : undefined}>{formatMD(task.date)}</span>}
           <span className="chip">
-            <Icon name={task.place === 'home' ? 'home' : 'library'} size={11} />
-            {task.place === 'home' ? '家' : '図書館'}
+            <Icon name={placeIcon(all, task.place)} size={11} />
+            {placeName(all, task.place)}
           </span>
           <span className="chip">{task.weight === 'light' ? '軽い' : '重い'}</span>
           <CategoryChip id={task.categoryId} />

@@ -1,4 +1,6 @@
 // 出かけるまでのステップ：いきなり「図書館に行く」ではなく、小さく分けて1つずつ進める
+import { getState } from '../../store/store'
+import { placeName } from '../../lib/places'
 import { useState } from 'react'
 import { useStore } from '../../store/store'
 import { Modal } from '../../components/ui'
@@ -72,7 +74,8 @@ export function OutingModal({ onClose }: { onClose: () => void }) {
             disabled={!all}
             onClick={() => {
               completeOuting()
-              emit({ type: 'toast', text: 'いってらっしゃい。場所を「図書館」にしておいたよ' })
+              const s = getState()
+              emit({ type: 'toast', text: `いってらっしゃい。場所を「${placeName(s, s.ui.place)}」にしておいたよ` })
               onClose()
             }}
           >

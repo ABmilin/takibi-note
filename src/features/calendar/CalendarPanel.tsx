@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { AppData, CalendarFilters, DateKey, EnergyLevel, EventItem, Goal, Memo, PomodoroSession, Task } from '../../types'
 import { useStore } from '../../store/store'
+import { placeName } from '../../lib/places'
 import { Seg, categoryColor, ExpandButton } from '../../components/ui'
 import { EnergyIcon, ENERGY_LABEL, Icon } from '../../components/Icon'
 import { addDays, addMonths, diffDays, formatTime, formatYMD, fromKey, isoToKey, rangeKeys, startOfWeek, todayKey, WEEKDAYS } from '../../lib/date'
@@ -405,6 +406,7 @@ function DayView({
   onEdit: (e: Editing) => void
 }) {
   const energy = useStore((s) => s.energy[date])
+  const all = useStore((s) => s)
   const dayOccs = occs.filter((o) => o.start <= date && o.end >= date)
   type Row = { time: string; sort: string; node: ReactNode; key: string }
   const rows: Row[] = []
@@ -464,7 +466,7 @@ function DayView({
       node: (
         <div className="row muted" style={{ gap: 6, flex: 1 }}>
           <Icon name="timer" size={15} />
-          ポモドーロ {p.minutes}分 {p.place === 'library' ? '（図書館）' : ''}
+          ポモドーロ {p.minutes}分 {p.place !== 'home' ? `（${placeName(all, p.place)}）` : ''}
           {p.interruptions > 0 && <span className="chip">中断 {p.interruptions}回</span>}
         </div>
       ),
