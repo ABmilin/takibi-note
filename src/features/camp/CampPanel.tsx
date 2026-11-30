@@ -10,7 +10,9 @@ import { XP, XP_PER_DAY_ESTIMATE, REST_TICKETS_PER_WEEK, TYPICAL_DAY } from '../
 import { meteorShowerToday, moonAge, moonPhaseName, seasonOf, SEASON_LABEL } from '../../lib/sky'
 import { deleteConstellation, deleteWish, resetPlacements, toggleWishDone } from '../../store/actions'
 import { FINDS, FISH, friendshipOf, FRIENDSHIP, MARSHMALLOWS, MEALS, RARITY_LABEL, VISITORS } from '../../config/fun'
-import { EVENT_LABEL, isRaining, seasonEvent } from '../../lib/sky'
+import { EVENT_LABEL, seasonEvent, weatherAt } from '../../lib/sky'
+import { OMIKUJI_RANKS } from '../../config/omikuji'
+import { rankColor } from '../fun/Omikuji'
 import { updateSettings } from '../../store/actions'
 import { Seg } from '../../components/ui'
 import { formatMD } from '../../lib/date'
@@ -22,8 +24,9 @@ export function CampPanel({ onPlaceItems, onConstellation }: { onPlaceItems: () 
   const [table, setTable] = useState(false)
   const [delId, setDelId] = useState<string | null>(null)
   const [reset, setReset] = useState(false)
-  const [tab, setTab] = useState<'badge' | 'visitor' | 'meal' | 'marsh' | 'wish' | 'find' | 'fish'>('badge')
+  const [tab, setTab] = useState<'badge' | 'visitor' | 'meal' | 'marsh' | 'wish' | 'find' | 'fish' | 'omikuji'>('badge')
   const now = new Date()
+  const weather = weatherAt(now, d.settings.weather)
   const shower = meteorShowerToday(now)
   const usedSlots = d.game.constellations.length
   const ev = seasonEvent(now, d.settings.birthday)
@@ -76,7 +79,7 @@ export function CampPanel({ onPlaceItems, onConstellation }: { onPlaceItems: () 
               {SEASON_LABEL[seasonOf(now)]}
               {shower ? ` ・ ${shower.name}` : ''}
               {ev ? ` ・ ${EVENT_LABEL[ev]}` : ''}
-              {isRaining(now, d.settings.weather) ? ' ・ 雨' : ''}
+              {weather === 'rain' ? ' ・ 雨' : weather === 'snow' ? ' ・ 雪' : ''}
             </div>
             <div style={{ marginTop: 6 }}>
               <Seg
@@ -86,6 +89,7 @@ export function CampPanel({ onPlaceItems, onConstellation }: { onPlaceItems: () 
                   { value: 'auto', label: '天気まかせ' },
                   { value: 'clear', label: '晴れ' },
                   { value: 'rain', label: '雨' },
+                  { value: 'snow', label: '雪' },
                 ]}
               />
             </div>
@@ -138,6 +142,7 @@ export function CampPanel({ onPlaceItems, onConstellation }: { onPlaceItems: () 
               ['fish', '釣り'],
               ['marsh', 'マシュマロ'],
               ['wish', 'お願い'],
+              ['omikuji', 'おみくじ'],
             ] as const
           ).map(([k, l]) => (
             <button key={k} className="chip" style={{ padding: '4px 10px', border: tab === k ? '1px solid var(--ember)' : '1px solid transparent', color: tab === k ? 'var(--text)' : undefined }} onClick={() => setTab(k)}>
@@ -146,8 +151,9 @@ export function CampPanel({ onPlaceItems, onConstellation }: { onPlaceItems: () 
           ))}
         </div>
         <div className="small muted" style={{ marginTop: 6 }}>
-          {tab === 'badge' && `集めたバッジ ${Object.keys(d.game.badges).length} / ${BADGES.length}`}
-          {tab === 'visitor' && `会ったお客さん ${Object.keys(d.game.visitors).length} / ${VISITORS.length}`}
+          {tab === 'badge' && `集めたバッジ ${Object.keys(d.game.badges).length} / ${BADGES.length}（？？？はひみつのバッジ）`}
+          {tab === 'visitor' && `会ったお客さん ${Object.keys(d.game.visitors).length} / ${VISITORS.length} ・ かなえたおねがい ${d.game.counters.requests ?? 0}回`}
+          {tab === 'omikuji' && `引いたおみくじ ${Object.keys(d.game.omikuji).length}回（朝5時〜10時だけ引ける）`}
           {tab === 'meal' && `食べたキャンプ飯 ${Object.keys(d.game.meals).length} / ${MEALS.length}`}
           {tab === 'marsh' && `焼いたマシュマロ ${Object.values(d.game.marshmallows).reduce((a, b) => a + b, 0)}本`}
           {tab === 'wish' && `お願いごと ${d.game.wishes.length}件 ・ 叶った ${d.game.wishes.filter((w) => w.doneAt).length}件`}
@@ -157,12 +163,16 @@ export function CampPanel({ onPlaceItems, onConstellation }: { onPlaceItems: () 
         <div style={{ marginTop: 6 }}>
           {tab === 'badge' && (
             <div className="badges">
-              {BADGES.map((b) => (
-                <div key={b.id} className={`badge ${d.game.badges[b.id] ? 'got' : ''}`}>
-                  <b>{b.name}</b>
-                  <div className="faint">{b.desc}</div>
-                </div>
-              ))}
+              {BADGES.map((b) => {
+                const got = !!d.game.badges[b.id]
+                const hide = b.secret && !got
+                return (
+                  <div key={b.id} className={`badge ${got ? 'got' : ''} ${b.secret ? 'secret' : ''}`}>
+                    <b>{hide ? '？？？' : b.name}</b>
+                    <div className="faint">{hide ? 'ひみつのバッジ' : b.desc}</div>
+                  </div>
+                )
+              })}
             </div>
           )}
           {tab === 'visitor' && (
@@ -263,6 +273,38 @@ export function CampPanel({ onPlaceItems, onConstellation }: { onPlaceItems: () 
                     </div>
                   )
                 })}
+              </div>
+            </>
+          )}
+          {tab === 'omikuji' && (
+            <>
+              <div className="badges" style={{ marginBottom: 8 }}>
+                {OMIKUJI_RANKS.map((r) => {
+                  const n = Object.values(d.game.omikuji).filter((o) => o.rank === r.name).length
+                  return (
+                    <div key={r.key} className={`badge ${n ? 'got' : ''}`}>
+                      <b style={{ color: n ? r.color : undefined }}>{r.name}</b>
+                      <div className="faint">{n}回</div>
+                    </div>
+                  )
+                })}
+              </div>
+              <div className="list">
+                {Object.entries(d.game.omikuji)
+                  .sort((a, b) => b[0].localeCompare(a[0]))
+                  .slice(0, 14)
+                  .map(([date, o]) => (
+                    <div key={date} className="item" style={{ borderLeftColor: rankColor(o.rank) }}>
+                      <span className="small muted" style={{ width: 52, flex: 'none' }}>
+                        {formatMD(date)}
+                      </span>
+                      <b style={{ color: rankColor(o.rank), flex: 'none' }}>{o.rank}</b>
+                      <span className="small" style={{ whiteSpace: 'normal' }}>
+                        {o.message}
+                      </span>
+                    </div>
+                  ))}
+                {Object.keys(d.game.omikuji).length === 0 && <div className="empty">早起きした日に、朝のおみくじを引いてみよう</div>}
               </div>
             </>
           )}

@@ -6,9 +6,11 @@ import { EnergyIcon, Icon } from '../../components/Icon'
 import { categoryColor } from '../../components/ui'
 import { addDays, formatMD, fromKey, isoToKey, rangeKeys, startOfWeek, todayKey, WEEKDAYS } from '../../lib/date'
 import { fireDiary } from '../../lib/diary'
+import { summaryYear } from '../../lib/yearSummary'
 
-export function ReviewPanel() {
+export function ReviewPanel({ onYearSummary }: { onYearSummary: (year: string) => void }) {
   const d = useStore((s) => s)
+  const year = summaryYear()
   const [offset, setOffset] = useState(0)
   const ws = addDays(startOfWeek(todayKey()), offset * 7)
   const we = addDays(ws, 6)
@@ -53,6 +55,12 @@ export function ReviewPanel() {
           <Icon name="right" />
         </button>
         <div className="grow" />
+        {year && (
+          <button className="btn small" style={{ borderColor: 'var(--lantern)', color: 'var(--lantern)' }} onClick={() => onYearSummary(year)}>
+            <Icon name="star" size={14} />
+            {year}年のまとめ
+          </button>
+        )}
         {offset !== 0 && (
           <button className="btn small" onClick={() => setOffset(0)}>
             今週

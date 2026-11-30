@@ -124,10 +124,37 @@ export function autoRain(date: Date): boolean {
   return false
 }
 
-export function isRaining(date: Date, mode: 'auto' | 'clear' | 'rain'): boolean {
-  if (mode === 'rain') return true
-  if (mode === 'clear') return false
-  return autoRain(date)
+export type Weather = 'clear' | 'rain' | 'snow'
+
+/** 日付から決まる 0〜1 の数（同じ日・同じ名前なら、いつも同じ数になる） */
+function dayRandom(date: Date, salt: string): number {
+  return hashStr(`${salt}-${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`) / 4294967296
+}
+
+/**
+ * 今の天気。
+ * auto のときは「雨の時間帯」に雨が降る。冬の夜（17時〜翌7時）は、日によって雨の代わりに雪になる。
+ */
+export function weatherAt(date: Date, mode: 'auto' | 'clear' | 'rain' | 'snow'): Weather {
+  if (mode === 'snow') return 'snow'
+  if (mode === 'rain') return 'rain'
+  if (mode === 'clear') return 'clear'
+  if (!autoRain(date)) return 'clear'
+  const h = date.getHours()
+  const winterNight = seasonOf(date) === 'winter' && (h >= 17 || h < 7)
+  return winterNight && dayRandom(date, 'snow') < 0.6 ? 'snow' : 'rain'
+}
+
+export function isRaining(date: Date, mode: 'auto' | 'clear' | 'rain' | 'snow'): boolean {
+  return weatherAt(date, mode) === 'rain'
+}
+
+/** 朝もや：天気まかせのとき、3日に1日くらい、朝5時〜8時半に出る（雨や雪の日は出ない） */
+export function foggy(date: Date, mode: 'auto' | 'clear' | 'rain' | 'snow'): boolean {
+  if (mode !== 'auto') return false
+  const h = date.getHours() + date.getMinutes() / 60
+  if (h < 5 || h >= 8.5) return false
+  return weatherAt(date, mode) === 'clear' && dayRandom(date, 'fog') < 0.33
 }
 
 // ---------------- 季節のイベント ----------------

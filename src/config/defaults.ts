@@ -31,6 +31,7 @@ export const DEFAULT_SETTINGS: Settings = {
     endSound: 'bell',
     ignoreSilentSwitch: false,
     presets: [],
+    thunder: true,
   },
   motion: 'normal',
   keepAwake: true,
@@ -88,6 +89,9 @@ export function createInitialData(): AppData {
       fish: {},
       visitLog: [],
       fireworksShown: [],
+      omikuji: {},
+      requests: [],
+      counters: {},
     },
     outingSteps: [
       { id: newId(), text: '顔を洗う' },
@@ -118,6 +122,7 @@ export function createInitialData(): AppData {
       lastLookbackDate: null,
       lastBedtimeDate: null,
       expanded: false,
+      yearSummarySeen: null,
     },
   }
 }

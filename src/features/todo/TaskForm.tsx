@@ -1,10 +1,13 @@
 // ToDo の追加・編集
 import { useState } from 'react'
-import type { DateKey, ID, Place, RepeatRule, Task, Weight } from '../../types'
+import type { DateKey, ID, Place, RepeatRule, Task, TaskStep, Weight } from '../../types'
 import { CategorySelect, Confirm, Field, Modal, Seg } from '../../components/ui'
 import { RepeatEditor } from '../../components/RepeatEditor'
 import { addTask, deleteTask, updateTask } from '../../store/actions'
-import { fromKey, todayKey } from '../../lib/date'
+import { fromKey, newId, todayKey } from '../../lib/date'
+import { Icon } from '../../components/Icon'
+
+const MAX_STEPS = 10
 import { describeRule } from '../../lib/repeat'
 import { useStore } from '../../store/store'
 
@@ -19,6 +22,15 @@ export function TaskForm({ task, defaultDate, defaultGoal, onClose }: { task?: T
   const [weight, setWeight] = useState<Weight>(task?.weight ?? 'light')
   const [goalId, setGoalId] = useState<ID | null>(task?.goalId ?? defaultGoal ?? null)
   const [note, setNote] = useState(task?.note ?? '')
+  const [steps, setSteps] = useState<TaskStep[]>(task?.steps ?? [])
+  const [showSteps, setShowSteps] = useState((task?.steps?.length ?? 0) > 0)
+  const [stepText, setStepText] = useState('')
+  const addStep = () => {
+    const t = stepText.trim()
+    if (!t || steps.length >= MAX_STEPS) return
+    setSteps([...steps, { id: newId(), text: t, done: false }])
+    setStepText('')
+  }
   const [repeat, setRepeat] = useState<RepeatRule | undefined>(undefined)
   const [applySeries, setApplySeries] = useState(false)
   const [confirm, setConfirm] = useState(false)
@@ -26,7 +38,10 @@ export function TaskForm({ task, defaultDate, defaultGoal, onClose }: { task?: T
   const valid = title.trim().length > 0 && !!date
   const save = () => {
     if (!valid) return
-    const input = { title: title.trim(), date, categoryId, place, weight, goalId, note }
+    // 入力欄に書きかけの手順があれば、それも入れる
+    const pending = stepText.trim() && steps.length < MAX_STEPS ? [{ id: newId(), text: stepText.trim(), done: false }] : []
+    const all = [...steps.filter((x) => x.text.trim()), ...pending]
+    const input = { title: title.trim(), date, categoryId, place, weight, goalId, note, steps: all.length ? all : undefined }
     if (task) updateTask(task.id, input, applySeries)
     else addTask(input, repeat)
     onClose()
@@ -94,6 +109,49 @@ export function TaskForm({ task, defaultDate, defaultGoal, onClose }: { task?: T
               この変更を、これから先の繰り返しにも反映する
             </label>
           </div>
+        )}
+        {showSteps ? (
+          <div className="field">
+            <label>手順（小さく分けると始めやすい・{steps.length}/{MAX_STEPS}）</label>
+            <div className="step-edit">
+              {steps.map((st, i) => (
+                <div key={st.id} className="row" style={{ gap: 4 }}>
+                  <span className="small faint" style={{ width: 16, textAlign: 'right' }}>
+                    {i + 1}
+                  </span>
+                  <input className="input" value={st.text} onChange={(e) => setSteps(steps.map((x) => (x.id === st.id ? { ...x, text: e.target.value } : x)))} />
+                  <button className="btn icon ghost" onClick={() => setSteps(steps.filter((x) => x.id !== st.id))} aria-label="この手順を消す">
+                    <Icon name="close" size={15} />
+                  </button>
+                </div>
+              ))}
+              {steps.length < MAX_STEPS && (
+                <div className="row" style={{ gap: 4 }}>
+                  <span style={{ width: 16 }} />
+                  <input
+                    className="input"
+                    value={stepText}
+                    onChange={(e) => setStepText(e.target.value)}
+                    placeholder={steps.length === 0 ? '例：最初の5分でできること' : '次の手順'}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault()
+                        addStep()
+                      }
+                    }}
+                  />
+                  <button className="btn small" disabled={!stepText.trim()} onClick={addStep}>
+                    追加
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        ) : (
+          <button className="btn small ghost" style={{ marginBottom: 8 }} onClick={() => setShowSteps(true)}>
+            <Icon name="plus" size={14} />
+            手順に分ける（なくてもOK）
+          </button>
         )}
         <Field label="メモ">
           <textarea className="textarea" value={note} onChange={(e) => setNote(e.target.value)} rows={2} />

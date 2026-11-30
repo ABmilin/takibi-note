@@ -18,6 +18,7 @@ const PATHS: Record<string, string> = {
   skip: 'M6 5l9 7-9 7zM18 5v14',
   left: 'M15 5l-7 7 7 7',
   right: 'M9 5l7 7-7 7',
+  down: 'M5 9l7 7 7-7',
   close: 'M6 6l12 12M18 6L6 18',
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
   edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',
@@ -38,6 +39,9 @@ const PATHS: Record<string, string> = {
   shrink: 'M20 10h-6V4M4 14h6v6M14 10l7-7M10 14l-7 7',
   flag: 'M6 21V4M6 4h11l-2.5 4L17 12H6',
   wish: 'M12 3l2 5 5 .5-4 3.5 1.2 5L12 14.5 7.8 17l1.2-5-4-3.5 5-.5z',
+  burn: 'M7 3h7l4 4v6M14 3v4h4M7 3v8M12 21c-3 0-5-2-5-4.5 0-2 1.5-3 2.5-4 .2 1.2.8 2 1.6 2.4-.1-2.3.5-4 1.9-5.4.3 2.4 2 3.4 2.8 4.6.6.9 1.2 1.7 1.2 2.9 0 2.4-2 4-5 4z',
+  omikuji: 'M8 3h8v18H8zM8 8h8M12 11v7M10 11h4',
+  gift: 'M4 10h16v4H4zM6 14h12v7H6zM12 10v11M12 10c-2-4-6-4-6-1.5S10 10 12 10zM12 10c2-4 6-4 6-1.5S14 10 12 10z',
 }
 
 export function Icon({ name, size = 20, stroke = 1.7 }: { name: keyof typeof PATHS | string; size?: number; stroke?: number }) {

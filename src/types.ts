@@ -24,6 +24,13 @@ export interface RepeatRule {
   until?: DateKey
 }
 
+/** タスクの中の小さな手順（サブタスク） */
+export interface TaskStep {
+  id: ID
+  text: string
+  done: boolean
+}
+
 export interface Task {
   id: ID
   title: string
@@ -37,6 +44,8 @@ export interface Task {
   note: string
   /** 繰り返しタスクから作られたもの */
   seriesId?: ID
+  /** 小さな手順（なくてもいい） */
+  steps?: TaskStep[]
   createdAt: string
 }
 
@@ -51,6 +60,8 @@ export interface TaskSeries {
   note: string
   startDate: DateKey
   rule: RepeatRule
+  /** 小さな手順のひな形 */
+  steps?: TaskStep[]
   /** ここまでの日付は実体のタスクを作成済み */
   generatedUntil: DateKey
 }
@@ -156,6 +167,34 @@ export type PanelId =
   | 'review'
   | 'settings'
 
+export type WeatherMode = 'auto' | 'clear' | 'rain' | 'snow'
+
+/** 朝のおみくじの結果 */
+export interface OmikujiResult {
+  rank: string
+  message: string
+  meal: string
+  item: string
+  advice: string
+  at: string
+}
+
+/** お客さんのおねがい */
+export interface VisitorRequest {
+  id: ID
+  date: DateKey
+  visitor: string
+  /** 何をするか（pomo = ポモドーロ, task = タスク, heavy = 重いタスク, memo = メモ, habit = 習慣） */
+  kind: 'pomo' | 'task' | 'heavy' | 'memo' | 'habit'
+  target: number
+  /** 1 = ゆるい, 2 = ふつう, 3 = ちょっとがんばる */
+  tier: 1 | 2 | 3
+  status: 'offered' | 'accepted' | 'done' | 'declined'
+  doneAt?: string
+  /** もらったおみやげ（落とし物の key） */
+  reward?: string
+}
+
 export interface Settings {
   timer: {
     work: number
@@ -172,6 +211,8 @@ export interface Settings {
     endSound: 'bell' | 'chime' | 'wood' | 'glass'
     ignoreSilentSwitch: boolean
     presets: SoundPreset[]
+    /** 雨の日の雷の音 */
+    thunder: boolean
   }
   motion: 'normal' | 'low'
   keepAwake: boolean
@@ -179,8 +220,8 @@ export interface Settings {
   startMode: 'last' | 'today' | 'timer' | 'calendar' | 'todo' | 'scene'
   bedtimeHour: number
   calendarFilters: CalendarFilters
-  /** 天気：auto = ときどきランダムに雨, clear = 晴れ, rain = 雨 */
-  weather: 'auto' | 'clear' | 'rain'
+  /** 天気：auto = ときどきランダムに雨（冬の夜は雪のことも）, clear = 晴れ, rain = 雨, snow = 雪 */
+  weather: WeatherMode
   /** 誕生日（'MM-DD'） */
   birthday: string | null
   /** 焚き火とねこの名前 */
@@ -237,6 +278,12 @@ export interface GameState {
   visitLog: { date: DateKey; key: string }[]
   /** 焚き火日記で、もう花火を上げたゴール */
   fireworksShown: ID[]
+  /** 朝のおみくじ（日付ごと） */
+  omikuji: Record<DateKey, OmikujiResult>
+  /** お客さんのおねがい（最近のものだけ残す） */
+  requests: VisitorRequest[]
+  /** いろいろな回数（burns = 燃やした回数, rainFish = 雨の日に釣った回数, requests = かなえたおねがいの数） */
+  counters: Record<string, number>
 }
 
 export interface TimerState {
@@ -285,5 +332,7 @@ export interface AppData {
     lastBedtimeDate: DateKey | null
     /** パネルを広げて表示しているか */
     expanded: boolean
+    /** もう見た「1年のまとめ」の年 */
+    yearSummarySeen: string | null
   }
 }

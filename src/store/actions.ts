@@ -15,7 +15,9 @@ import type {
   RepeatRule,
   Settings,
   Task,
+  TaskStep,
   ViewMode,
+  VisitorRequest,
 } from '../types'
 import { getState, update } from './store'
 import { addDays, isoToKey, newId, todayKey } from '../lib/date'
@@ -25,9 +27,13 @@ import { BADGES } from '../config/badges'
 import { UNLOCKS } from '../config/unlocks'
 import { XP } from '../config/xp'
 import { emit } from '../lib/bus'
-import { daylight, isRaining, meteorShowerToday, moonIllumination, seasonEvent, seasonOf } from '../lib/sky'
+import { daylight, isRaining, meteorShowerToday, moonIllumination, seasonEvent, seasonOf, weatherAt } from '../lib/sky'
 import { FINDS, FISH, friendshipOf, MARSHMALLOWS, MEALS, RARITY_WEIGHT, VISITORS, type TimeOfDay } from '../config/fun'
-import { pickWeighted } from '../lib/random'
+import { pick, pickWeighted } from '../lib/random'
+import { LUCKY_ADVICE, LUCKY_ITEMS, OMIKUJI_HOURS, OMIKUJI_RANKS } from '../config/omikuji'
+import { REQUEST_CHANCE, REQUEST_XP, REQUESTS, TIER_WEIGHTS } from '../config/requests'
+import { habitsDueOn, requestOn, requestProgress } from '../lib/requests'
+import { omikujiLine, requestDoneLine, requestOfferLine } from '../config/fireTalk'
 
 const now = () => new Date().toISOString()
 
@@ -36,8 +42,10 @@ function act(recipe: (d: AppData) => void) {
   const beforeXp = totalXp(getState())
   const achievedBefore = new Set(getState().goals.filter((g) => g.achievedAt).map((g) => g.id))
   const newBadges: string[] = []
+  const after: (() => void)[] = []
   update((d) => {
     recipe(d)
+    checkRequest(d, after)
     for (const b of BADGES) {
       if (!d.game.badges[b.id] && b.check(d)) {
         d.game.badges[b.id] = now()
@@ -50,6 +58,7 @@ function act(recipe: (d: AppData) => void) {
   const b = unlockedCount(afterXp)
   for (let i = a; i < b; i++) emit({ type: 'unlock', name: UNLOCKS[i].name })
   newBadges.forEach((name) => emit({ type: 'badge', name }))
+  after.forEach((f) => f())
   // ゴールを達成したら、花火
   for (const g of getState().goals) {
     if (g.achievedAt && !achievedBefore.has(g.id)) {
@@ -98,7 +107,10 @@ export function deleteCategory(id: ID) {
 }
 
 // ---------------- ToDo ----------------
-export type TaskInput = Pick<Task, 'title' | 'categoryId' | 'place' | 'weight' | 'date' | 'goalId' | 'note'>
+export type TaskInput = Pick<Task, 'title' | 'categoryId' | 'place' | 'weight' | 'date' | 'goalId' | 'note' | 'steps'>
+
+/** 手順をまっさらにした写し（繰り返しの次の回に使う） */
+const freshSteps = (steps?: TaskStep[]) => (steps && steps.length ? steps.map((x) => ({ id: newId(), text: x.text, done: false })) : undefined)
 
 /** 繰り返しタスクの実体を、今日から2週間先まで作る */
 function generateSeriesTasks(d: AppData) {
@@ -117,6 +129,7 @@ function generateSeriesTasks(d: AppData) {
         weight: s.weight,
         goalId: s.goalId,
         note: s.note,
+        steps: freshSteps(s.steps),
         date: day,
         done: false,
         seriesId: s.id,
@@ -154,7 +167,7 @@ export function updateTask(id: ID, patch: Partial<TaskInput>, applyToSeries = fa
       void _date
       if (s) Object.assign(s, rest)
       d.tasks.forEach((x) => {
-        if (x.seriesId === t.seriesId && !x.done && x.date >= t.date && x.id !== id) Object.assign(x, rest)
+        if (x.seriesId === t.seriesId && !x.done && x.date >= t.date && x.id !== id) Object.assign(x, rest, 'steps' in rest ? { steps: freshSteps(rest.steps) } : {})
       })
     }
     syncGoals(d)
@@ -190,6 +203,14 @@ export function moveTasks(ids: ID[], date: DateKey) {
     d.tasks.forEach((t) => {
       if (ids.includes(t.id)) t.date = date
     })
+  })
+}
+
+/** 手順のチェック（XPは入らない。タスクを終えたときに入る） */
+export function toggleStep(taskId: ID, stepId: ID) {
+  act((d) => {
+    const st = d.tasks.find((x) => x.id === taskId)?.steps?.find((x) => x.id === stepId)
+    if (st) st.done = !st.done
   })
 }
 
@@ -426,6 +447,7 @@ function completeWork(d: AppData, minutes: number, endMs: number) {
   if (session.place === 'library') xp *= XP.libraryMultiplier
   addXp(d, xp, `pomo:${session.id}`, isoToKey(session.end))
   if (meteorShowerToday(new Date(endMs))) d.game.seenRare.shower = now()
+  if (weatherAt(new Date(endMs), d.settings.weather) === 'snow' && daylight(new Date(endMs)).light < 0.3) d.game.seenRare.snowPomo = now()
   d.timer.completedWorkCount++
   beginBreak(d)
 }
@@ -615,6 +637,7 @@ export function catchFish(): string {
     const r = d.game.fish[f.key]
     record = !!r && size > r.max
     d.game.fish[f.key] = { count: (r?.count ?? 0) + 1, max: Math.max(r?.max ?? 0, size) }
+    if (rain) d.game.counters.rainFish = (d.game.counters.rainFish ?? 0) + 1
   })
   const label = f.key === 'nothing' ? f.name : size ? `${f.name} ${size}cm` : f.name
   emit({ type: 'toast', text: f.key === 'nothing' ? f.name : `${label}が釣れた！${record ? '（記録更新）' : ''}` })
@@ -676,6 +699,114 @@ export function toggleWishDone(id: ID) {
 export function deleteWish(id: ID) {
   act((d) => {
     d.game.wishes = d.game.wishes.filter((w) => w.id !== id)
+  })
+}
+
+// ---------------- 朝のおみくじ ----------------
+/** 今がおみくじを引ける時間か（朝だけ） */
+export function isOmikujiTime(date = new Date()) {
+  const h = date.getHours()
+  return h >= OMIKUJI_HOURS.from && h < OMIKUJI_HOURS.to
+}
+
+/** おみくじを引く（朝だけ・1日1回）。引けないときは null */
+export function drawOmikuji() {
+  const today = todayKey()
+  const d0 = getState()
+  if (!isOmikujiTime() || d0.game.omikuji[today]) return null
+  const rank = pickWeighted(OMIKUJI_RANKS, (r) => r.weight)
+  const season = seasonOf(new Date())
+  const meals = MEALS.filter((x) => !x.birthdayOnly && (!x.season || x.season === season))
+  const result = {
+    rank: rank.name,
+    message: pick(rank.messages),
+    meal: pickWeighted(meals, (x) => RARITY_WEIGHT[x.rarity]).name,
+    item: pick(LUCKY_ITEMS),
+    advice: pick(LUCKY_ADVICE),
+    at: now(),
+  }
+  act((d) => {
+    d.game.omikuji[today] = result
+  })
+  window.setTimeout(() => emit({ type: 'say', text: omikujiLine(result.rank) }), 600)
+  return result
+}
+
+// ---------------- 燃やしたいことを燃やす ----------------
+/** 燃やした回数だけ数える。書いた内容は受け取らないし、どこにも残さない */
+export function countBurn() {
+  act((d) => {
+    d.game.counters.burns = (d.game.counters.burns ?? 0) + 1
+  })
+  emit({ type: 'burn' })
+}
+
+// ---------------- お客さんのおねがい ----------------
+/** お客さんが来たときに、ときどきおねがいを持ってくる（1日1回まで） */
+export function maybeOfferRequest(visitorKey: string) {
+  const d = getState()
+  const today = todayKey()
+  if (requestOn(d, today) || Math.random() > REQUEST_CHANCE) return
+  const e = d.energy[today]
+  const weights = TIER_WEIGHTS[e === 1 ? 'low' : e === 2 ? 'normal' : e === 3 ? 'high' : 'unknown']
+  const tier = pickWeighted([1, 2, 3] as const, (t) => weights[t - 1])
+  const open = d.tasks.filter((t) => !t.done && t.date <= today)
+  const ok = (r: (typeof REQUESTS)[number]) => {
+    if (requestProgress(d, { kind: r.kind, date: today }) >= r.target) return false // もうできているものは選ばない
+    if (r.kind === 'habit') return habitsDueOn(d, today) >= r.target
+    if (r.kind === 'heavy') return open.some((t) => t.weight === 'heavy')
+    if (r.kind === 'task') return open.length >= r.target
+    return true
+  }
+  // 選んだ重さに候補がなければ、それより軽いものから選ぶ。どれも今日もうできていたら、おねがいはしない
+  let list = REQUESTS.filter((r) => r.tier === tier && ok(r))
+  if (!list.length) list = REQUESTS.filter((r) => r.tier < tier && ok(r))
+  if (!list.length) return
+  const def = pick(list)
+  const name = VISITORS.find((v) => v.key === visitorKey)?.name ?? 'お客さん'
+  act((x) => {
+    x.game.requests.push({ id: newId(), date: today, visitor: visitorKey, kind: def.kind, target: def.target, tier: def.tier, status: 'offered' })
+    // 古いおねがいは消す（60件まで）
+    if (x.game.requests.length > 60) x.game.requests.splice(0, x.game.requests.length - 60)
+  })
+  emit({ type: 'toast', text: `${name}がおねがいを持ってきたよ（「今日」の画面）` })
+  window.setTimeout(() => emit({ type: 'say', text: requestOfferLine(name) }), 7000)
+}
+
+export function answerRequest(id: ID, accept: boolean) {
+  act((d) => {
+    const r = d.game.requests.find((x) => x.id === id)
+    if (r && r.status === 'offered') r.status = accept ? 'accepted' : 'declined'
+  })
+}
+
+/** 受けたおねがいができたら、ごほうびを渡す（act の中で毎回呼ぶ） */
+function checkRequest(d: AppData, after: (() => void)[]) {
+  const r: VisitorRequest | undefined = requestOn(d, todayKey())
+  if (!r || r.status !== 'accepted' || requestProgress(d, r) < r.target) return
+  r.status = 'done'
+  r.doneAt = now()
+  d.game.counters.requests = (d.game.counters.requests ?? 0) + 1
+  addXp(d, REQUEST_XP[r.tier], `request:${r.id}`)
+  // おみやげ：ふつう → そのお客さんの落とし物、ちょっとがんばる → 仲良しのおみやげ
+  const pool = r.tier === 3 ? FINDS.filter((f) => f.from === r.visitor && f.gift) : r.tier === 2 ? FINDS.filter((f) => f.from === r.visitor && !f.gift) : []
+  const f = pool.length ? pickWeighted(pool, (x) => x.weight) : null
+  if (f) {
+    const rec = d.game.finds[f.key]
+    d.game.finds[f.key] = { count: (rec?.count ?? 0) + 1, first: rec?.first ?? now() }
+    r.reward = f.key
+  }
+  const name = VISITORS.find((v) => v.key === r.visitor)?.name ?? 'お客さん'
+  after.push(() => {
+    emit({ type: 'toast', text: `${name}のおねがいをかなえた！${f ? `おみやげ：${f.name}` : ''}` })
+    window.setTimeout(() => emit({ type: 'say', text: requestDoneLine(name) }), 1500)
+  })
+}
+
+// ---------------- 1年のまとめ ----------------
+export function markYearSummarySeen(year: string) {
+  update((d) => {
+    d.ui.yearSummarySeen = year
   })
 }
 

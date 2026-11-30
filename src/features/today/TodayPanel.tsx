@@ -12,6 +12,9 @@ import { MemoForm } from '../memo/MemoForm'
 import { OutingModal } from './OutingModal'
 import { TodayHabits } from '../goal/HabitTab'
 import { diffDays } from '../../lib/date'
+import { isOmikujiTime } from '../../store/actions'
+import { OmikujiCard } from '../fun/Omikuji'
+import { RequestCard } from '../fun/RequestCard'
 
 /** 元気度に合わせて、タスクの並び順を決める */
 export function recommend(tasks: Task[], energy: EnergyLevel | undefined, place: 'home' | 'library'): Task[] {
@@ -24,7 +27,7 @@ export function recommend(tasks: Task[], energy: EnergyLevel | undefined, place:
   return [...light, ...heavy]
 }
 
-export function TodayPanel({ onOpenTimer }: { onOpenTimer: () => void }) {
+export function TodayPanel({ onOpenTimer, onBurn, onOmikuji }: { onOpenTimer: () => void; onBurn: () => void; onOmikuji: () => void }) {
   const d = useStore((s) => s)
   const today = todayKey()
   const energy = d.energy[today]
@@ -54,6 +57,7 @@ export function TodayPanel({ onOpenTimer }: { onOpenTimer: () => void }) {
     .filter((g) => !g.achievedAt)
     .sort((a, b) => a.deadline.localeCompare(b.deadline))
     .slice(0, 3)
+  const omikuji = d.game.omikuji[today]
   const hour = new Date().getHours()
   const greeting = hour < 5 ? '夜おそくまでおつかれさま' : hour < 11 ? 'おはよう' : hour < 17 ? 'こんにちは' : 'こんばんは'
 
@@ -107,6 +111,10 @@ export function TodayPanel({ onOpenTimer }: { onOpenTimer: () => void }) {
               <div className="small muted">いまの1つ</div>
               <div className="title" style={{ margin: '2px 0 10px' }}>
                 {rec.title}
+                {(() => {
+                  const next = rec.steps?.find((x) => !x.done)
+                  return next ? <div className="small muted" style={{ fontWeight: 400, marginTop: 2 }}>次の手順：{next.text}</div> : null
+                })()}
               </div>
               <div className="row wrap">
                 <button
@@ -164,7 +172,19 @@ export function TodayPanel({ onOpenTimer }: { onOpenTimer: () => void }) {
             <Icon name="plus" size={15} />
             ToDo
           </button>
+          <button className="btn small" onClick={onBurn}>
+            <Icon name="burn" size={15} />
+            燃やす
+          </button>
+          {!omikuji && isOmikujiTime() && (
+            <button className="btn small" onClick={onOmikuji} style={{ borderColor: 'var(--lantern)', color: 'var(--lantern)' }}>
+              <Icon name="omikuji" size={15} />
+              朝のおみくじ
+            </button>
+          )}
         </div>
+
+        <RequestCard />
 
         <TodayHabits />
 
@@ -189,6 +209,13 @@ export function TodayPanel({ onOpenTimer }: { onOpenTimer: () => void }) {
                 )
               })}
             </div>
+          </>
+        )}
+
+        {omikuji && (
+          <>
+            <div className="section-title">今朝のおみくじ</div>
+            <OmikujiCard r={omikuji} compact />
           </>
         )}
 

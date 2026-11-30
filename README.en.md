@@ -53,7 +53,10 @@ The tasks and events in the screenshots are sample data.
 | ![Goals](docs/images/goal.webp)<br>**Goals**: days left until the deadline and progress of linked to-dos | ![Review](docs/images/review.webp)<br>**Review**: the campfire writes you a letter about your week |
 | ![Camp](docs/images/camp.webp)<br>**Camp**: level, streak and tonight's sky | ![Night sky](docs/images/scene-night.webp)<br>**Scenery only**: watch shooting stars and visiting animals |
 | ![Sunset](docs/images/scene-sunset.webp)<br>**The sky follows the clock**: dawn, day, sunset and night | ![Rain](docs/images/scene-rain.webp)<br>**Weather**: it rains now and then |
-| ![Christmas](docs/images/scene-christmas.webp)<br>**Seasonal events**: Christmas, New Year, Tanabata and more | |
+| ![Christmas](docs/images/scene-christmas.webp)<br>**Seasonal events**: Christmas, New Year, Tanabata and more | ![Snow](docs/images/scene-snow.webp)<br>**Snow**: on winter nights, it sometimes snows |
+| ![Rainbow](docs/images/scene-rainbow.webp)<br>**Rainbow**: appears when the rain stops | ![Morning omikuji](docs/images/omikuji.webp)<br>**Morning omikuji**: a fortune only for early risers |
+| ![Burn](docs/images/burn.webp)<br>**Burn your worries**: what you write is never saved | ![Request](docs/images/request.webp)<br>**Visitor requests**: small, gentle goals for the day |
+| ![Steps](docs/images/steps.webp)<br>**Steps (subtasks)**: shown only when you tap | ![Year in review](docs/images/year-summary.webp)<br>**Year in review**: the campfire presents your year |
 
 ---
 
@@ -85,7 +88,7 @@ The tasks and events in the screenshots are sample data.
 
 ### Layout
 
-- **Left menu**: Today, Timer, To-do, Calendar, Notes, Goals, Camp, Review, Settings, plus Search, Bedtime and Scenery
+- **Left menu**: Today, Timer, To-do, Calendar, Notes, Goals, Camp, Review, Settings, plus Search, Burn, Bedtime and Scenery
   - On short screens (such as an iPhone in landscape), the buttons keep an easy-to-tap size and the menu scrolls vertically. "⌃" and "⌄" appear at the edges when there is more to see
 - **Right panel**: the screen for the selected feature
 - **Center**: the campfire scene (it reacts when you touch it)
@@ -100,12 +103,14 @@ The tasks and events in the screenshots are sample data.
   - On low-energy days, it only suggests light tasks
   - "Pick another" shows a different candidate
   - Start it right away with a Pomodoro, or mark it done
+  - If the task is split into steps, the next step is shown too
 - **Write what you did today**: a quick one-line note
 - **Getting ready to go out**: a checklist of steps before leaving home (get dressed, pack your bag, …). Finishing all of them earns XP
 - **Today's habits**: check them off right there
 - **Upcoming goals**: goals with close deadlines and the days left
 - **Today's camp meal**: appears when you finish all of today's to-dos
 - **On this day**: notes you wrote one month or one year ago pop up
+- The **morning omikuji**, **visitor requests** and **Burn** also live here (see [Extras](#extras))
 
 ### Timer (Pomodoro)
 
@@ -124,6 +129,10 @@ The tasks and events in the screenshots are sample data.
 - Tabs for **Today, This week, Not done and Done**
 - Each task can have a **category** (with a color), **effort** (light or heavy), **place** (home or library), a **linked goal** and a note
 - **Repeating tasks**: daily, weekly (choose the weekdays) or monthly, with an optional end date
+- **Split into steps (subtasks)**: break a heavy task into small steps like "decide the headings" or "make one figure" (up to 10)
+  - In the list, only a small "1/3" appears under the task name. The steps open only when you tap it
+  - When all steps are done, you can finish the task right there
+  - If you don't use steps, nothing changes
 - **Every task has a date.** When there are overdue tasks, the app offers to **carry them over to today**, move them to another day, or delete them (it's there to help you tidy up, not to blame you)
 - **Categories** can be added, renamed, recolored (15 colors) and deleted. Tasks in a deleted category become uncategorized
 
@@ -159,9 +168,9 @@ The tasks and events in the screenshots are sample data.
 - **Make constellations**: connect stars with lines and name your own constellation
 - **Streaks and rest tickets**: your streak grows on active days. You get two "rest tickets" per week that are used automatically on days off, so a little rest doesn't break your streak
 - **Tonight's sky**: moon phase (moon age), season and meteor showers
-- **Weather**: random (rain now and then), always clear, or rain
+- **Weather**: random, always clear, rain, or snow
 - **XP table**: the XP needed for each step
-- **Collection**: badges (28 kinds), visitors, found items, camp meals, fish, marshmallows and wishes
+- **Collection**: badges (44 kinds, 11 of them "secret badges" you can't see until you earn them), visitors, found items, camp meals, fish, marshmallows, wishes and omikuji
 
 ### Review
 
@@ -170,6 +179,8 @@ The tasks and events in the screenshots are sample data.
 - **Energy levels** over the week
 - **Time spent per category**
 - **Activity grass**: the past 20 weeks of activity, shaded by amount
+- **Year in review**: between December 25 and January 7, the campfire presents your year one card at a time (total focus time, your best month, your most frequent visitor, your biggest catch and more)
+  - The last card can be saved as an image. It contains only numbers, never the contents of your to-dos or notes
 
 ### Search, bedtime and reminders
 
@@ -182,7 +193,11 @@ The tasks and events in the screenshots are sample data.
 
 - **The sky follows the clock**: dawn, day, sunset and night
 - **A real moon and real meteor showers**: the moon phase is calculated from the actual moon age, and shooting stars increase during meteor showers. Occasionally there is an aurora
-- **Weather**: raindrops and the sound of rain on rainy days
+- **Weather**
+  - **Rain**: raindrops and the sound of rain. Occasionally, distant **thunder** flashes and rumbles a moment later (no flashing when "Animation: reduced" is on; the sound can be turned off in Settings)
+  - **Snow**: on winter nights, it sometimes snows instead of rains, and the ground turns slightly white
+  - **Rainbow**: when the rain stops during the day, a rainbow appears behind the mountains
+  - **Morning fog**: about one day in three, fog drifts near the ground from 5:00 to 8:30
 - **Seasonal events**: Christmas, New Year, Tanabata, Halloween, moon viewing (Tsukimi), and your birthday (set in Settings). Falling particles change with the season (cherry blossoms, autumn leaves, snow, …)
 - **Touch the scenery**: the campfire, tent, lanterns, moon, stream, sky, cat, visitors and dropped items all react
 - **Make a wish on a shooting star**: tap a shooting star while it's falling to write a wish. Mark it as "came true" later
@@ -196,11 +211,26 @@ The tasks and events in the screenshots are sample data.
 - **Camp meals**: appear when you finish all of the day's to-dos (about 250 kinds, including seasonal and birthday-only ones)
 - **Flame colors**: unlock gold, blue, forest green, cherry blossom, rainbow and more by reaching levels and collecting badges
 
+### Extras
+
+- **Morning omikuji**: a perk for early risers. Open the app between 5:00 and 10:00 to draw a fortune (once a day)
+  - You get a fortune (from great luck to bad luck) with a short message, a lucky camp meal, a lucky item and a tip for the day
+  - After 10:00, you can't draw that day's fortune anymore
+- **Burn your worries**: write down something that worries or annoys you, or something you don't want to do, and throw it into the fire. The paper burns up and disappears as sparks
+  - **What you write is never saved anywhere** (only the number of times is counted)
+- **Visitor requests**: visiting animals sometimes bring a small request you can finish in a day (at most once a day)
+  - You choose whether to accept. It's due by the end of the day, and **nothing is lost if you don't finish**
+  - Three levels: **easy** (one Pomodoro, one note, …), **normal** (two Pomodoros, two to-dos, …) and **a bit of a push** (four Pomodoros, one heavy task, …)
+  - On low-energy days, only easy requests come
+  - Finishing one earns XP and a gift (a found item) based on the level
+- **Secret badges**: badges whose names and conditions stay hidden until you earn them. They may have something to do with marshmallows, fishing, the omikuji or the weather
+
 ### Sound
 
 - **Ambient sounds**: crackling firewood, shooting stars, wind, trees, flowing water and rain. Adjust each one and save your mix with a name
 - The fire sounds from the left and the stream from the right (headphones recommended)
 - **All sounds are generated by code**; no audio files are used
+- There are also sounds for thunder on rainy days, burning paper and fireworks
 - Sounds fade out smoothly when you close the app
 - You can choose whether sounds play in silent mode (supported iOS versions only)
 
@@ -208,9 +238,10 @@ The tasks and events in the screenshots are sample data.
 
 - Pomodoro lengths, clock style, font size, animation (normal / reduced)
 - Keep screen on, which screen to open at launch, bedtime reminder time
-- Sound (ambient, master volume, mix, end sound), weather, birthday, names for the campfire and the cat, flame color
+- Sound (ambient, master volume, mix, end sound, thunder), weather, birthday, names for the campfire and the cat, flame color
 - Manage categories, edit the steps for getting ready to go out
 - **Export backup / Restore from backup** (a JSON file; on iPhone, use "Save to Files")
+- A list of the open-source licenses used in the app
 
 ---
 
@@ -227,6 +258,7 @@ You earn XP for what you do, and the campsite grows. The numbers can be changed 
 | Check a habit | 3 |
 | Finish all of the day's to-dos | 10 |
 | Finish all steps for going out (once per day) | 10 |
+| Fulfill a visitor request (easy / normal / a bit of a push) | 3 / 6 / 10 |
 
 - Working at the **library** gives **1.5×** XP for Pomodoros and tasks
 - On **low-energy days**, tasks give **1.5×** XP (credit for pushing through a tough day)
@@ -315,3 +347,4 @@ The file structure and the author's working notes are in [docs/開発メモ.md](
 - Designed and coded together with [Claude](https://claude.ai/), Anthropic's AI
 - The icon was generated with Gemini
 - No license is specified. You're welcome to read the code, but please don't republish or redistribute it
+- The licenses of the bundled open-source packages (such as React) are listed in [licenses.md](https://abmilin.github.io/takibi-note/licenses.md) (also linked from the app's Settings)

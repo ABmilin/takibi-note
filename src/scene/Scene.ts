@@ -36,6 +36,10 @@ export interface SceneInput {
   light: number
   glow: number
   rain: boolean
+  /** 雪（雨の代わりに降る） */
+  snow: boolean
+  /** 朝もや */
+  fog: boolean
   event: SeasonEvent
   /** まだ拾っていない落とし物 */
   drop: { x: number; y: number; color: string } | null
@@ -94,6 +98,10 @@ export interface SceneCallbacks {
   onFish?: () => string
   /** 景色が見えている横の範囲（左のメニューと右のパネルにかくれていないところ）。px */
   visibleArea?: () => { left: number; right: number }
+  /** 雷が光った。delay 秒あとに音を鳴らす */
+  onThunder?: (delay: number) => void
+  /** 燃やす紙が焚き火に入った */
+  onBurned?: () => void
 }
 
 interface Bubble {
@@ -176,6 +184,13 @@ export class Scene {
   /** 花火が開いたとき（音を鳴らす） */
   onBurst?: () => void
   private fishing: { x: number; y: number; start: number; biteAt: number; done: boolean } | null = null
+  private snowFlakes: { x: number; y: number; r: number; v: number; ph: number }[] = []
+  private fogAmt = 0
+  private rainbow: { start: number; dur: number } | null = null
+  private wasRaining = false
+  private nextThunder = 40
+  private flash: { start: number } | null = null
+  private papers: { start: number; x0: number; y0: number; rot: number; landed: boolean }[] = []
   editMode: 'none' | 'items' | 'constellation' = 'none'
   draftEdges: [number, number][] = []
   draftSelected: number | null = null
@@ -193,6 +208,12 @@ export class Scene {
 
   setInput(input: SceneInput) {
     const motionChanged = input.motion !== this.input.motion
+    // 雨が上がったとき、明るい時間なら虹が出る
+    if (this.wasRaining && !input.rain && !input.snow && input.light > 0.35 && !this.rainbow) {
+      this.rainbow = { start: this.t, dur: 100 }
+      this.cb.onRare?.('rainbow')
+    }
+    this.wasRaining = input.rain
     this.input = input
     if (motionChanged) this.resize()
     // 空の明るさや天気が変わったら、空と地面を描き直す
@@ -205,12 +226,19 @@ export class Scene {
 
   private lookKey() {
     const i = this.input
-    return `${Math.round(i.light * 20)}-${Math.round(i.glow * 10)}-${i.rain}`
+    return `${Math.round(i.light * 20)}-${Math.round(i.glow * 10)}-${i.rain}-${i.snow}`
+  }
+
+  /** 雨か雪で、空が曇っているか */
+  private get overcast() {
+    return this.input.rain || this.input.snow
   }
 
   resize() {
-    const W = window.innerWidth
-    const H = window.innerHeight
+    // iPhone は開いた直後や向きを変えた直後に、高さを小さく教えてくることがある。
+    // 大きいほうに合わせて、景色が画面の一番下まで届くようにする
+    const W = Math.max(window.innerWidth, document.documentElement.clientWidth)
+    const H = Math.max(window.innerHeight, document.documentElement.clientHeight)
     this.dpr = Math.min(window.devicePixelRatio || 1, this.input.motion === 'low' ? 1.5 : 2)
     this.canvas.width = Math.round(W * this.dpr)
     this.canvas.height = Math.round(H * this.dpr)
@@ -312,7 +340,8 @@ export class Scene {
     const DAY = ['#2d5d96', '#4f86c0', '#8fb9dd', '#bcd6e8']
     const GLOW = ['#2a2b5a', '#5d4b80', '#c9786c', '#efa56f']
     const RAIN = ['#1c2028', '#2a2f3a', '#3a404c', '#454b57']
-    const { light, glow, rain } = this.input
+    const { light, glow } = this.input
+    const rain = this.overcast
     const stops = NIGHT.map((n, i) => {
       let col = mixColor(n, DAY[i], light)
       if (glow > 0) col = mixColor(col, GLOW[i], glow * 0.75)
@@ -347,7 +376,7 @@ export class Scene {
   private renderLand(): HTMLCanvasElement {
     const { W, H, s, horizon, treeL, treeR, stream } = this.L
     // 昼は少し明るく、雨のときは少し暗く
-    const lt = this.input.light * (this.input.rain ? 0.55 : 0.85)
+    const lt = this.input.light * (this.overcast ? 0.55 : 0.85)
     const col = (night: string, day: string) => mixColor(night, day, lt)
     const c = document.createElement('canvas')
     c.width = this.canvas.width
@@ -409,6 +438,16 @@ export class Scene {
       const h = (3 + noise(x * 0.05) * 7) * s
       g.fillRect(x, H - h, 2 * s, h)
     }
+    // 雪の日は、地面や木がうっすら白くなる
+    if (this.input.snow) {
+      g.globalCompositeOperation = 'source-atop'
+      const sg = g.createLinearGradient(0, horizon - 60 * s, 0, H)
+      sg.addColorStop(0, 'rgba(225,232,245,0.10)')
+      sg.addColorStop(1, 'rgba(225,232,245,0.22)')
+      g.fillStyle = sg
+      g.fillRect(0, horizon - 120 * s, W, H)
+      g.globalCompositeOperation = 'source-over'
+    }
     return c
   }
 
@@ -444,11 +483,13 @@ export class Scene {
     this.drawConstellations()
     this.drawMoon()
     this.updateMeteors(dt, low)
+    this.drawRainbow()
     if (this.land) c.drawImage(this.land, 0, 0, W, H)
     this.drawStream(low)
+    this.drawFog(dt)
 
     const fl = fireFlicker(t) * (1 - 0.55 * this.input.light)
-    const power = (1 + 0.05 * Math.min(this.input.logsToday, 6) + this.flare) * (this.input.rain ? 0.85 : 1)
+    const power = (1 + 0.05 * Math.min(this.input.logsToday, 6) + this.flare) * (this.overcast ? 0.85 : 1)
     this.flare *= Math.exp(-dt / 2.5)
 
     drawTent(c, this.L.tent.x, this.L.tent.y, this.L.tent.w, this.L.tent.h, s, t, this.tentLevel)
@@ -495,7 +536,10 @@ export class Scene {
     this.drawRipples()
     this.drawFishing()
     this.drawSeason(dt, low)
+    this.drawPapers()
     if (this.input.rain) this.drawRain(dt, low)
+    if (this.input.snow) this.drawSnow(dt, low)
+    this.updateThunder(dt, low)
     this.drawSparkles()
     this.updateTalk(dt)
     this.drawBubbles()
@@ -554,7 +598,7 @@ export class Scene {
     const { W, H } = this.L
     const n = Math.min(this.input.starCount, this.stars.length)
     // 昼や雨のときは星が見えにくい
-    const vis = Math.pow(1 - this.input.light, 2) * (this.input.rain ? 0.1 : 1)
+    const vis = Math.pow(1 - this.input.light, 2) * (this.overcast ? 0.1 : 1)
     if (vis < 0.02 && this.editMode !== 'constellation') return
     for (let i = 0; i < n; i++) {
       const st = this.stars[i]
@@ -605,7 +649,7 @@ export class Scene {
     }
     c.font = `${10 * s}px "Hiragino Sans", system-ui, sans-serif`
     c.textAlign = 'center'
-    const vis = Math.pow(1 - this.input.light, 2) * (this.input.rain ? 0.1 : 1)
+    const vis = Math.pow(1 - this.input.light, 2) * (this.overcast ? 0.1 : 1)
     if (vis < 0.05 && this.editMode !== 'constellation') return
     c.globalAlpha = Math.max(vis, this.editMode === 'constellation' ? 1 : 0)
     for (const con of this.input.constellations) {
@@ -628,7 +672,7 @@ export class Scene {
     const k = Math.cos(2 * Math.PI * p)
     const illum = (1 - k) / 2
     c.save()
-    c.globalAlpha = this.input.rain ? 0.2 : 1 - 0.6 * this.input.light
+    c.globalAlpha = this.overcast ? 0.2 : 1 - 0.6 * this.input.light
     // 月のまわりの光
     c.save()
     c.globalCompositeOperation = 'lighter'
@@ -674,7 +718,7 @@ export class Scene {
     this.nextMeteor -= dt
     const spawn = (big: boolean) => this.spawnMeteor(big, W * (0.25 + Math.random() * 0.75), H * (0.04 + Math.random() * 0.3))
     if (this.nextMeteor <= 0) {
-      if (this.input.light < 0.3 && !this.input.rain) spawn(false)
+      if (this.input.light < 0.3 && !this.overcast) spawn(false)
       this.nextMeteor = -Math.log(1 - Math.random()) * mean + 4
     }
     if (this.specialQueued) {
@@ -744,7 +788,7 @@ export class Scene {
     this.nextAuroraCheck -= dt
     if (this.nextAuroraCheck <= 0) {
       this.nextAuroraCheck = 60
-      if (!this.aurora && this.input.light < 0.15 && !this.input.rain && Math.random() < 0.006) {
+      if (!this.aurora && this.input.light < 0.15 && !this.overcast && Math.random() < 0.006) {
         this.aurora = { start: this.t, dur: 180 }
         this.cb.onRare?.('aurora')
       }
@@ -944,7 +988,7 @@ export class Scene {
     if (py < horizon) {
       const day = new Date().toDateString()
       if (this.skyMeteors.day !== day) this.skyMeteors = { day, count: 0 }
-      if (this.skyMeteors.count < 5 && Math.random() < 0.7 && this.input.light < 0.5 && !this.input.rain) {
+      if (this.skyMeteors.count < 5 && Math.random() < 0.7 && this.input.light < 0.5 && !this.overcast) {
         this.skyMeteors.count++
         this.spawnMeteor(false, Math.min(W - 10, px + 80 * s), Math.max(10, py - 40 * s), true)
       } else {
@@ -1301,6 +1345,172 @@ export class Scene {
     c.stroke()
     // 雨のときは、波紋が増えすぎないようにする
     if (this.ripples.length > 40) this.ripples.splice(0, this.ripples.length - 40)
+  }
+
+  // ---------- 天気 ----------
+  /** 雪：ゆっくり、ゆらゆら落ちる */
+  private drawSnow(dt: number, low: boolean) {
+    const c = this.ctx
+    const { W, H, s } = this.L
+    const n = low ? 60 : 130
+    while (this.snowFlakes.length < n) this.snowFlakes.push({ x: Math.random() * W, y: Math.random() * H, r: (0.8 + Math.random() * 2) * s, v: (18 + Math.random() * 26) * s, ph: Math.random() * 10 })
+    if (this.snowFlakes.length > n) this.snowFlakes.length = n
+    c.fillStyle = 'rgba(235,240,250,0.75)'
+    c.beginPath()
+    for (const f of this.snowFlakes) {
+      f.y += f.v * dt
+      f.x += (Math.sin(this.t * 0.8 + f.ph) * 14 - 3) * s * dt
+      if (f.y > H + 4) {
+        f.y = -4
+        f.x = Math.random() * W
+      }
+      if (f.x < -6) f.x = W + 4
+      c.moveTo(f.x + f.r, f.y)
+      c.arc(f.x, f.y, f.r, 0, Math.PI * 2)
+    }
+    c.fill()
+  }
+
+  /** 朝もや：地面の近くに、白いもやがゆっくり流れる */
+  private drawFog(dt: number) {
+    const target = this.input.fog ? 1 : 0
+    this.fogAmt += (target - this.fogAmt) * Math.min(1, dt * 0.2)
+    if (this.fogAmt < 0.01) return
+    const c = this.ctx
+    const { W, H, s, horizon } = this.L
+    c.save()
+    for (let i = 0; i < 4; i++) {
+      const y = horizon + (i * 34 - 10) * s + Math.sin(this.t * 0.07 + i * 2) * 8 * s
+      const x = W * 0.5 + Math.sin(this.t * 0.03 + i * 1.7) * W * 0.25
+      const rx = W * 0.9
+      const ry = (40 + i * 10) * s
+      c.translate(x, y)
+      c.scale(1, ry / rx)
+      const g = c.createRadialGradient(0, 0, 0, 0, 0, rx)
+      g.addColorStop(0, `rgba(205,212,222,${0.22 * this.fogAmt})`)
+      g.addColorStop(1, 'rgba(205,212,222,0)')
+      c.fillStyle = g
+      c.fillRect(-rx, -rx, rx * 2, rx * 2)
+      c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0)
+    }
+    // 全体にうっすら
+    c.fillStyle = `rgba(200,206,216,${0.07 * this.fogAmt})`
+    c.fillRect(0, 0, W, H)
+    c.restore()
+  }
+
+  /** 雨上がりの虹（山のうしろにかかる） */
+  private drawRainbow() {
+    const rb = this.rainbow
+    if (!rb) return
+    const k = (this.t - rb.start) / rb.dur
+    if (k >= 1 || this.input.rain || this.input.snow) {
+      this.rainbow = null
+      return
+    }
+    const env = Math.min(1, k * 10, (1 - k) * 6) * Math.min(1, this.input.light * 1.6)
+    if (env <= 0) return
+    const c = this.ctx
+    const { W, s, horizon } = this.L
+    const area = this.bubbleArea()
+    const cx = (area.left + area.right) / 2
+    const R = Math.min(W * 0.32, (area.right - area.left) * 0.62)
+    const COLS = ['255,90,90', '255,160,80', '255,230,110', '120,210,120', '110,170,255', '120,110,220', '170,110,210']
+    c.save()
+    c.beginPath()
+    c.rect(0, 0, W, horizon + 10 * s)
+    c.clip()
+    c.lineWidth = 4.5 * s
+    COLS.forEach((col, i) => {
+      c.strokeStyle = `rgba(${col},${0.2 * env})`
+      c.beginPath()
+      c.arc(cx, horizon + 30 * s, R - i * 4.2 * s, Math.PI, 0)
+      c.stroke()
+    })
+    c.restore()
+  }
+
+  /** 雷：雨の日にまれに、空が光る（音は少しおくれて鳴る） */
+  private updateThunder(dt: number, low: boolean) {
+    if (this.input.rain) {
+      this.nextThunder -= dt
+      if (this.nextThunder <= 0) {
+        this.nextThunder = 150 + Math.random() * 300
+        if (Math.random() < 0.6) {
+          // 「ひかえめ」のときは光らせない（音だけ）
+          if (!low) this.flash = { start: this.t }
+          this.cb.onThunder?.(1 + Math.random() * 2.5)
+          this.cb.onRare?.('thunder')
+        }
+      }
+    }
+    const f = this.flash
+    if (!f) return
+    const e = this.t - f.start
+    if (e > 0.6) {
+      this.flash = null
+      return
+    }
+    // 2回、ぱっ・ぱっと光る
+    const a = Math.max(0, 1 - e / 0.14) * 0.22 + (e > 0.2 ? Math.max(0, 1 - (e - 0.2) / 0.3) * 0.16 : 0)
+    const c = this.ctx
+    c.fillStyle = `rgba(210,220,255,${a})`
+    c.fillRect(0, 0, this.L.W, this.L.H)
+  }
+
+  // ---------- 燃やしたいことを燃やす ----------
+  /** 紙を1枚、焚き火に投げ入れる（何が書いてあったかは、ここには来ない） */
+  burnPaper() {
+    const area = this.bubbleArea()
+    this.papers.push({ start: this.t, x0: Math.min(area.right - 30 * this.L.s, this.L.fire.x + 160 * this.L.s), y0: this.L.H * 0.42, rot: (Math.random() - 0.5) * 0.6, landed: false })
+  }
+
+  private drawPapers() {
+    if (!this.papers.length) return
+    const c = this.ctx
+    const { s, fire } = this.L
+    const FLY = 1.1
+    this.papers = this.papers.filter((p) => {
+      const k = (this.t - p.start) / FLY
+      if (k >= 1) {
+        if (!p.landed) {
+          p.landed = true
+          // ぼっと燃え上がる
+          this.flare = Math.max(this.flare, 1.1)
+          for (let i = 0; i < 46; i++) this.embers.push(spawnEmber(fire.x, fire.y, s, true))
+          this.cb.onBurned?.()
+        }
+        return false
+      }
+      const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2
+      const x = p.x0 + (fire.x - p.x0) * e
+      const y = p.y0 + (fire.y - 26 * s - p.y0) * e - Math.sin(Math.PI * k) * 70 * s
+      const size = (1 - 0.55 * k) * 28 * s
+      // 落ちていくほど丸まって、端からこげる
+      const crumple = Math.min(1, k * 1.4)
+      c.save()
+      c.translate(x, y)
+      c.rotate(p.rot + k * 5)
+      c.scale(1 - 0.35 * crumple, 1 - 0.5 * crumple)
+      c.fillStyle = mixColor('#f1e8d4', '#7a5a3a', Math.max(0, k - 0.45) * 1.8)
+      c.fillRect(-size / 2, -size * 0.65, size, size * 1.3)
+      c.strokeStyle = 'rgba(120,110,95,0.5)'
+      c.lineWidth = 0.8 * s
+      c.beginPath()
+      for (let i = 0; i < 4; i++) {
+        const ly = -size * 0.4 + i * size * 0.25
+        c.moveTo(-size * 0.32, ly)
+        c.lineTo(size * (0.2 - (i % 2) * 0.12), ly)
+      }
+      c.stroke()
+      if (k > 0.55) {
+        c.globalCompositeOperation = 'lighter'
+        c.fillStyle = `rgba(255,150,60,${(k - 0.55) * 1.6})`
+        c.fillRect(-size / 2, size * 0.35, size, size * 0.3)
+      }
+      c.restore()
+      return true
+    })
   }
 
   private drawItemHandles() {

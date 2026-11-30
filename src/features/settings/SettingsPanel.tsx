@@ -155,6 +155,10 @@ export function SettingsPanel() {
           <input type="checkbox" checked={st.sound.ignoreSilentSwitch} onChange={(e) => updateSettings((s) => (s.sound.ignoreSilentSwitch = e.target.checked))} />
           マナーモードでも音を鳴らす（対応しているiOSのみ）
         </label>
+        <label className="row small" style={{ marginTop: 4 }}>
+          <input type="checkbox" checked={st.sound.thunder} onChange={(e) => updateSettings((s) => (s.sound.thunder = e.target.checked))} />
+          雨の日に、遠くの雷の音を鳴らす（ときどき・急に鳴ることがあります）
+        </label>
 
         <div className="section-title">景色</div>
         <Field label="天気">
@@ -162,9 +166,10 @@ export function SettingsPanel() {
             value={st.weather}
             onChange={(v) => updateSettings((s) => (s.weather = v))}
             options={[
-              { value: 'auto', label: '天気まかせ（ときどき雨）' },
+              { value: 'auto', label: '天気まかせ' },
               { value: 'clear', label: 'いつも晴れ' },
               { value: 'rain', label: '雨' },
+              { value: 'snow', label: '雪' },
             ]}
           />
         </Field>
@@ -295,7 +300,12 @@ export function SettingsPanel() {
         <button className="btn small" onClick={() => setUi({ onboarded: false })}>
           使い方ガイドをもう一度見る
         </button>
-        <div className="small faint" style={{ marginTop: 12 }}>Takibi Note v0.1.0</div>
+        <div className="small faint" style={{ marginTop: 12 }}>
+          Takibi Note v0.2.0 ・{' '}
+          <a href="./licenses.md" target="_blank" rel="noopener" style={{ color: 'inherit' }}>
+            使っている部品のライセンス
+          </a>
+        </div>
       </div>
 
       {cat && <CategoryForm cat={cat === 'new' ? undefined : cat} onClose={() => setCat(null)} />}

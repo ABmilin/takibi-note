@@ -39,6 +39,7 @@ export function normalize(raw: unknown): AppData {
   }
   // 前のバージョンの表示モードを、今の形に直す
   if (merged.ui.lastMode !== 'all' && merged.ui.lastMode !== 'scene') merged.ui.lastMode = 'all'
+  if (!['auto', 'clear', 'rain', 'snow'].includes(merged.settings.weather)) merged.settings.weather = 'auto'
   const okStart = ['last', 'today', 'timer', 'calendar', 'todo', 'scene']
   if (!okStart.includes(merged.settings.startMode)) merged.settings.startMode = 'last'
   return merged

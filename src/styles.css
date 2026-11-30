@@ -411,3 +411,93 @@ button:focus-visible { outline: 2px solid rgba(232, 149, 90, 0.6); outline-offse
 .letter { padding: 12px 14px; margin-bottom: 10px; border-radius: var(--radius); border: 1px solid rgba(231, 194, 122, 0.3); background: linear-gradient(180deg, rgba(231, 194, 122, 0.08), rgba(232, 149, 90, 0.04)); font-size: 0.9em; line-height: 1.75; }
 .letter p { margin: 0 0 2px; }
 .letter p:last-child { text-align: right; color: var(--text-sub); margin-top: 6px; }
+
+/* ---------- サブタスク（手順） ---------- */
+.item-wrap { display: flex; flex-direction: column; }
+.item-wrap.open > .item { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.step-chip { padding: 1px 7px 1px 5px; color: var(--lantern); }
+.step-chip.on { border-color: rgba(231, 194, 122, 0.45); }
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 10px 8px 40px;
+  border: 1px solid var(--line);
+  border-top: none;
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  background: rgba(236, 230, 218, 0.025);
+}
+.step { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 2px 4px; text-align: left; background: none; border: none; color: var(--text); font: inherit; font-size: 0.9em; border-radius: 6px; }
+.step.done span:last-child { text-decoration: line-through; color: var(--text-faint); }
+.check.small { width: 18px; height: 18px; border-radius: 5px; }
+.step-edit { display: flex; flex-direction: column; gap: 4px; }
+
+/* ---------- 朝のおみくじ ---------- */
+.omikuji-start { display: flex; gap: 16px; align-items: center; }
+.omikuji-box {
+  flex: none;
+  width: 64px;
+  height: 96px;
+  border-radius: 10px 10px 6px 6px;
+  background: linear-gradient(180deg, #b8463a, #8e2f28);
+  border: 2px solid #e7c27a;
+  display: grid;
+  place-items: center;
+  color: #f6e7c8;
+  font-weight: 700;
+  writing-mode: vertical-rl;
+  letter-spacing: 0.2em;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+.omikuji-box.shake { animation: omikuji-shake 0.9s ease-in-out; }
+@keyframes omikuji-shake {
+  0%, 100% { transform: rotate(0); }
+  15% { transform: rotate(-14deg); }
+  35% { transform: rotate(12deg); }
+  55% { transform: rotate(-10deg); }
+  75% { transform: rotate(8deg); }
+}
+@media (prefers-reduced-motion: reduce) { .omikuji-box.shake { animation: none; } }
+.omikuji-card {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 12px 14px;
+  border: 1.5px solid;
+  border-radius: var(--radius);
+  background: rgba(236, 230, 218, 0.05);
+  animation: omikuji-in 0.5s ease-out;
+}
+@keyframes omikuji-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.omikuji-rank { font-size: 2.4em; font-weight: 700; writing-mode: vertical-rl; letter-spacing: 0.1em; line-height: 1; flex: none; }
+.omikuji-msg { margin-bottom: 8px; }
+.omikuji-lucky { display: flex; flex-direction: column; gap: 3px; font-size: 0.85em; }
+.omikuji-lucky b { display: inline-block; min-width: 9.5em; color: var(--text-sub); font-weight: 500; }
+.omikuji-card.compact { padding: 8px 10px; gap: 10px; animation: none; }
+.omikuji-card.compact .omikuji-rank { font-size: 1.5em; }
+.omikuji-card.compact .omikuji-msg { margin-bottom: 4px; font-size: 0.9em; }
+.omikuji-card.compact .omikuji-lucky { font-size: 0.78em; }
+
+/* ---------- 燃やす ---------- */
+.textarea.burn-paper { background: #efe6d2; color: #2b2118; border-color: #c9b896; font-size: 1em; }
+.textarea.burn-paper::placeholder { color: #8a7a62; }
+
+/* ---------- お客さんのおねがい ---------- */
+.request-card { padding: 9px 11px; border: 1px dashed rgba(231, 194, 122, 0.5); border-radius: var(--radius-sm); background: rgba(231, 194, 122, 0.06); }
+.request-card.done { border-style: solid; }
+.request-card .title { font-weight: 500; }
+
+/* ---------- ひみつのバッジ ---------- */
+.badge.secret:not(.got) { border-style: dashed; }
+.badge.secret.got { border-color: rgba(190, 160, 240, 0.55); background: rgba(170, 140, 230, 0.1); }
+.badge.secret.got b { color: #c9b4f2; }
+
+/* ---------- 1年のまとめ ---------- */
+.ys-slide { min-height: 200px; animation: omikuji-in 0.4s ease-out; }
+.ys-title { font-size: 1.6em; font-weight: 700; margin: 8px 0 10px; color: var(--lantern); }
+.ys-head { font-size: 1.1em; font-weight: 600; margin-bottom: 10px; }
+.ys-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.ys-stat { padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: rgba(236, 230, 218, 0.04); }
+.ys-big { font-size: 1.45em; font-weight: 700; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ys-image { display: block; max-width: 100%; max-height: calc(100dvh - 190px); width: auto; margin: 0 auto; border-radius: var(--radius-sm); border: 1px solid var(--line); }
+.ys-fire { margin-top: 12px; color: var(--lantern); }

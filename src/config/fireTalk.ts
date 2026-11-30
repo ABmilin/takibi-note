@@ -199,3 +199,37 @@ export function unlockLine(name: string): string {
 export const levelUpLine = (level: number) => pick([`Lv.${level}だって。ぼくもうれしい`, `Lv.${level}、おめでとう`, `またひとつ、仲良くなれたね（Lv.${level}）`])
 export const goalLine = (title: string) => pick([`「${title}」達成！花火あげるね`, `「${title}」やったね！`])
 export const wishLine = () => pick(['お願い、叶ったんだね！', 'やっぱり流れ星はすごい'])
+
+// ---------------- 燃やしたいことを燃やす ----------------
+/** 燃やしたあとのひとこと（書いた内容は見ないし、どこにも残さない） */
+export const burnLine = () =>
+  pick([
+    'よし、燃えた',
+    'ぱちぱち。ちゃんと燃えたよ',
+    '煙になって、空にのぼっていったね',
+    '少し軽くなった？',
+    'それ、もうここにはないよ',
+    'あったかくなった。ありがとう',
+    'ちょっと辛口だったね（パチッ）',
+    '読んでないよ。燃やしただけ',
+    'また燃やしたくなったら、いつでもどうぞ',
+    'よく燃える紙だった',
+  ])
+
+// ---------------- 朝のおみくじ ----------------
+export function omikujiLine(rank: string): string {
+  if (rank === '大吉') return pick(['大吉！今日はぼくも絶好調', '大吉だって。すごい朝だ'])
+  if (rank === '凶') return pick(['凶かぁ。でも早起きした時点で勝ちだよ', '凶でも大丈夫。ぼくがついてる'])
+  return pick(['早起きのごほうびだね', 'いい朝。今日もよろしく', 'おみくじ、どうだった？'])
+}
+
+// ---------------- お客さんのおねがい ----------------
+export const requestOfferLine = (name: string) => pick([`${name}、何かお願いがあるみたい`, `${name}がもじもじしてる。お願いかな？`])
+export const requestDoneLine = (name: string) => pick([`${name}、すごくうれしそう`, `${name}のお願い、かなえたね`, `${name}がおみやげを置いていったよ`])
+
+// ---------------- 天気 ----------------
+export const rainbowLine = () => pick(['虹だ！', '雨上がりの虹、いいね'])
+export const snowLine = () => pick(['雪だ。火のそばにおいで', 'しんしん降ってるね'])
+
+// ---------------- 1年のまとめ ----------------
+export const yearLine = () => pick(['今年もいっぱい薪をくべてくれたね', 'また来年も、ここで待ってるよ', '1年、おつかれさま'])

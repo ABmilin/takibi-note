@@ -13,6 +13,7 @@ export type BusEvent =
   | { type: 'say'; text: string }
   | { type: 'goal'; title: string }
   | { type: 'wish-done' }
+  | { type: 'burn' }
 
 type Handler = (e: BusEvent) => void
 const handlers = new Set<Handler>()

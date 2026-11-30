@@ -1,16 +1,32 @@
 // 実績バッジの一覧と、もらえる条件
 import type { AppData } from '../types'
 import { streak } from '../lib/game'
-import { isoToKey, todayKey } from '../lib/date'
+import { addDays, isoToKey, todayKey } from '../lib/date'
 
 export interface BadgeDef {
   id: string
   name: string
   desc: string
   check: (d: AppData) => boolean
+  /** ひみつのバッジ：取るまで名前も条件も「？？？」 */
+  secret?: boolean
 }
 
 const pomosOn = (d: AppData, date: string) => d.pomodoros.filter((p) => isoToKey(p.start) === date)
+const counter = (d: AppData, k: string) => d.game.counters[k] ?? 0
+const omikujiRanks = (d: AppData) => Object.values(d.game.omikuji).map((o) => o.rank)
+
+/** 同じお客さんが3日続けて来たか */
+function regular3(d: AppData): boolean {
+  const days: Record<string, Set<string>> = {}
+  for (const v of d.game.visitLog) (days[v.key] ??= new Set()).add(v.date)
+  for (const set of Object.values(days)) {
+    for (const date of set) {
+      if (set.has(addDays(date, 1)) && set.has(addDays(date, 2))) return true
+    }
+  }
+  return false
+}
 
 export const BADGES: BadgeDef[] = [
   { id: 'first_pomo', name: 'はじめのひと区切り', desc: 'ポモドーロを1回終える', check: (d) => d.pomodoros.length >= 1 },
@@ -41,4 +57,21 @@ export const BADGES: BadgeDef[] = [
   { id: 'best_friend', name: '親友', desc: 'お客さんと「親友」になる', check: (d) => Object.values(d.game.visitors).some((v) => v.count >= 15) },
   { id: 'habit7', name: '習慣の芽', desc: '習慣を合計7回チェックする', check: (d) => Object.values(d.habitLog).flat().length >= 7 },
   { id: 'shower', name: '流星群の夜', desc: '流星群の日にポモドーロを終える', check: (d) => !!d.game.seenRare.shower },
+  { id: 'omikuji', name: '早起きのごほうび', desc: '朝のおみくじを引く', check: (d) => Object.keys(d.game.omikuji).length >= 1 },
+  { id: 'omikuji10', name: '朝型の人', desc: '朝のおみくじを10回引く', check: (d) => Object.keys(d.game.omikuji).length >= 10 },
+  { id: 'request1', name: 'たのまれごと', desc: 'お客さんのおねがいを1つかなえる', check: (d) => counter(d, 'requests') >= 1 },
+  { id: 'request10', name: 'たよれるキャンパー', desc: 'お客さんのおねがいを10回かなえる', check: (d) => counter(d, 'requests') >= 10 },
+  { id: 'burn1', name: 'すっきり', desc: '燃やしたいことを燃やす', check: (d) => counter(d, 'burns') >= 1 },
+  // ---- ひみつのバッジ（取るまで名前も条件も見えない） ----
+  { id: 's_burnt5', name: '黒こげ職人', desc: 'マシュマロを5回黒こげにする', secret: true, check: (d) => (d.game.marshmallows.burnt ?? 0) >= 5 },
+  { id: 's_dropped', name: 'あっ', desc: 'マシュマロを火の中に落とす', secret: true, check: (d) => (d.game.marshmallows.dropped ?? 0) >= 1 },
+  { id: 's_latenight', name: '夜ふかしの番人', desc: '夜中の2時〜4時にポモドーロを終える（でも寝てね）', secret: true, check: (d) => d.pomodoros.some((p) => { const h = new Date(p.end).getHours(); return h >= 2 && h < 4 }) },
+  { id: 's_burn10', name: '燃やし名人', desc: '燃やしたいことを10回燃やす', secret: true, check: (d) => counter(d, 'burns') >= 10 },
+  { id: 's_rainfish', name: '雨の日の釣り人', desc: '雨の日に5回釣りをする', secret: true, check: (d) => counter(d, 'rainFish') >= 5 },
+  { id: 's_nothing3', name: 'ぼうず', desc: '3回なにも釣れない', secret: true, check: (d) => (d.game.fish.nothing?.count ?? 0) >= 3 },
+  { id: 's_regular', name: '三日連続の常連', desc: '同じお客さんが3日続けて来る', secret: true, check: regular3 },
+  { id: 's_kyo', name: '凶でもめげない', desc: '朝のおみくじで凶を引く', secret: true, check: (d) => omikujiRanks(d).includes('凶') },
+  { id: 's_daikichi', name: '朝から大吉', desc: '朝のおみくじで大吉を引く', secret: true, check: (d) => omikujiRanks(d).includes('大吉') },
+  { id: 's_rainbow', name: '雨上がり', desc: '虹を見る', secret: true, check: (d) => !!d.game.seenRare.rainbow },
+  { id: 's_snow', name: '雪の夜', desc: '雪の降る夜にポモドーロを終える', secret: true, check: (d) => !!d.game.seenRare.snowPomo },
 ]

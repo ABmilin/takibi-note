@@ -4,17 +4,17 @@ import { Scene, type SceneInput } from '../scene/Scene'
 import { getState, subscribe, useStore } from '../store/store'
 import { progress } from '../lib/game'
 import { isoToKey, todayKey } from '../lib/date'
-import { daylight, isRaining, meteorShowerToday, moonAge, moonPhase, moonPhaseName, seasonEvent, seasonOf } from '../lib/sky'
+import { daylight, foggy, isRaining, meteorShowerToday, moonAge, moonPhase, moonPhaseName, seasonEvent, seasonOf, weatherAt } from '../lib/sky'
 import { FINDS, MARSHMALLOWS } from '../config/fun'
 import { FIRE_COLORS } from '../config/fireColors'
-import { afterWorkLine, birthdayLine, fishLaterLine, goalLine, idleLine, tappedLine, unlockLine, visitorArriveLine, wishLine, type TalkContext } from '../config/fireTalk'
+import { afterWorkLine, birthdayLine, burnLine, fishLaterLine, goalLine, idleLine, rainbowLine, snowLine, tappedLine, unlockLine, visitorArriveLine, wishLine, type TalkContext } from '../config/fireTalk'
 import { streak } from '../lib/game'
 import { startOfWeek } from '../lib/date'
 import { seeded } from '../scene/util'
 import type { CatPose } from '../scene/creatures'
 import { on } from '../lib/bus'
 import { audio } from '../audio/AudioEngine'
-import { catchFish, dropFind, markRare, pickDrop, placeItem, recordVisitor, saveConstellation } from '../store/actions'
+import { catchFish, dropFind, markRare, maybeOfferRequest, pickDrop, placeItem, recordVisitor, saveConstellation } from '../store/actions'
 import type { AppData } from '../types'
 
 /** ねこの気まぐれ：日によって居場所とかっこうが変わる。7日に1日くらいはいない */
@@ -71,6 +71,7 @@ function inputFrom(d: AppData): SceneInput {
   const p = progress(d)
   const now = new Date()
   const today = todayKey()
+  const weather = weatherAt(now, d.settings.weather)
   return {
     items: p.items,
     lights: p.lights,
@@ -89,7 +90,9 @@ function inputFrom(d: AppData): SceneInput {
     moonLabel: `${moonPhaseName(now)}（月齢 ${moonAge(now).toFixed(1)}）`,
     light: daylight(now).light,
     glow: daylight(now).glow,
-    rain: isRaining(now, d.settings.weather),
+    rain: weather === 'rain',
+    snow: weather === 'snow',
+    fog: foggy(now, d.settings.weather),
     event: seasonEvent(now, d.settings.birthday),
     drop: dropOf(d, today),
     names: d.settings.names,
@@ -148,12 +151,21 @@ export function SceneCanvas({ edit, onEditDone, onWish }: { edit: EditState; onE
     const canvas = ref.current!
     const scene = new Scene(canvas, inputFrom(getState()), {
       onMeteor: (big) => audio.meteor(big),
-      onRare: (key) => markRare(key),
+      onRare: (key) => {
+        markRare(key)
+        if (key === 'rainbow') window.setTimeout(() => scene.sayFire(rainbowLine()), 4000)
+      },
+      onThunder: (delay) => {
+        if (getState().settings.sound.thunder) audio.thunder(delay)
+      },
+      onBurned: () => audio.burn(),
       onVisitor: (key) => {
         currentVisitor = key
         recordVisitor(key)
         window.setTimeout(() => scene.sayFire(visitorArriveLine(key)), 5000)
         window.setTimeout(() => (currentVisitor = null), 300000)
+        // ときどき、おねがいを持ってくる（1日1回まで）
+        window.setTimeout(() => maybeOfferRequest(key), 9000)
       },
       pickLine: (kind) => pickFireLine(kind),
       onDrop: (key, x, y) => dropFind(key, x, y),
@@ -191,22 +203,53 @@ export function SceneCanvas({ edit, onEditDone, onWish }: { edit: EditState; onE
         window.setTimeout(() => scene.sayFire(goalLine(e.title)), 800)
       }
       if (e.type === 'wish-done') scene.sayFire(wishLine())
+      if (e.type === 'burn') {
+        scene.burnPaper()
+        window.setTimeout(() => scene.sayFire(burnLine()), 2300)
+      }
     })
-    const onResize = () => scene.resize()
-    const onVis = () => (document.hidden ? scene.stop() : scene.start())
+    // 画面の大きさ：向きを変えた直後などは、少したってからもう一度測り直す
+    const later: number[] = []
+    const onResize = () => {
+      scene.resize()
+      later.forEach((t) => window.clearTimeout(t))
+      later.length = 0
+      for (const ms of [300, 1000]) later.push(window.setTimeout(() => scene.resize(), ms))
+    }
+    const onVis = () => {
+      if (document.hidden) scene.stop()
+      else {
+        scene.start()
+        onResize()
+      }
+    }
     window.addEventListener('resize', onResize)
+    window.addEventListener('orientationchange', onResize)
+    window.addEventListener('pageshow', onResize)
+    window.visualViewport?.addEventListener('resize', onResize)
     document.addEventListener('visibilitychange', onVis)
+    onResize()
+    // 雪が降りはじめたら、ひとこと（開いているあいだに1回だけ）
+    let snowSaid = false
     // マシュマロの焼け具合・日付の変化（月の形・季節・ねこ）のために、ときどき更新
     const iv = window.setInterval(() => {
       const inp = inputFrom(getState())
       scene.setInput(inp)
       audio.setRain(inp.rain)
+      if (inp.snow && !snowSaid) {
+        snowSaid = true
+        window.setTimeout(() => scene.sayFire(snowLine()), 3000)
+      }
     }, 2000)
     return () => {
       scene.stop()
       unsub()
       off()
+      later.forEach((t) => window.clearTimeout(t))
       window.removeEventListener('resize', onResize)
+      window.removeEventListener('orientationchange', onResize)
+      window.removeEventListener('pageshow', onResize)
+      window.visualViewport?.removeEventListener('resize', onResize)
       document.removeEventListener('visibilitychange', onVis)
       window.clearInterval(iv)
       sceneRef = null

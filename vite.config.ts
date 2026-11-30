@@ -39,5 +39,7 @@ export default defineConfig({
   build: {
     target: 'es2022',
     sourcemap: false,
+    // 使っている部品（React など）のライセンスの一覧を、公開するファイルに一緒に入れる
+    license: { fileName: 'licenses.md' },
   },
 })

@@ -622,6 +622,46 @@ class AudioEngine {
     for (let i = 0; i < 10; i++) this.crackle(at + 0.25 + Math.random() * 0.6, false, out, 0.5)
   }
 
+  /** 遠くの雷：低いゴロゴロが、ゆっくり大きくなって消える */
+  thunder(delay: number) {
+    if (!this.ctx || !this.settings?.enabled) return
+    const ctx = this.ctx
+    const at = ctx.currentTime + delay
+    const out = this.fxOut(0.6, rand(-0.5, 0.5))
+    const src = ctx.createBufferSource()
+    src.buffer = this.brown
+    const f = this.filter('lowpass', 140)
+    const g = ctx.createGain()
+    const dur = rand(3, 5)
+    g.gain.setValueAtTime(0, at)
+    g.gain.linearRampToValueAtTime(0.5, at + 0.25)
+    // ゴロゴロと揺れながら小さくなる
+    for (let i = 1; i < 8; i++) g.gain.linearRampToValueAtTime(rand(0.15, 0.55) * (1 - i / 8), at + 0.25 + (i * dur) / 8)
+    g.gain.linearRampToValueAtTime(0, at + dur + 0.4)
+    src.connect(f).connect(g).connect(out)
+    src.start(at, Math.random() * 2, dur + 0.6)
+  }
+
+  /** 紙が燃える：ぼっという音と、パチパチ */
+  burn() {
+    if (!this.ctx || !this.settings?.enabled) return
+    const ctx = this.ctx
+    const at = ctx.currentTime + 0.01
+    const out = this.fxOut(0.2, -0.3)
+    const src = ctx.createBufferSource()
+    src.buffer = this.noise
+    const f = this.filter('bandpass', 700, 0.6)
+    f.frequency.setValueAtTime(400, at)
+    f.frequency.exponentialRampToValueAtTime(2200, at + 0.5)
+    const g = ctx.createGain()
+    g.gain.setValueAtTime(0, at)
+    g.gain.linearRampToValueAtTime(0.35, at + 0.08)
+    g.gain.exponentialRampToValueAtTime(0.0005, at + 0.9)
+    src.connect(f).connect(g).connect(out)
+    src.start(at, Math.random() * 2, 1)
+    for (let i = 0; i < 12; i++) this.crackle(at + 0.1 + Math.random() * 1.2, i < 2, out, 0.9)
+  }
+
   /** 音の確認：終了音 → パチパチ → 泡 → 流れ星 */
   test(kind: EndSound) {
     this.unlock()
